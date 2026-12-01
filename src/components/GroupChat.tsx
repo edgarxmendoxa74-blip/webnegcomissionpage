@@ -21,6 +21,10 @@ import { ADMIN_AVATAR_URL } from '../assets/admin-avatar';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
+// Capacitor Local Notifications (Android native)
+import { LocalNotifications } from '@capacitor/local-notifications';
+import { Capacitor } from '@capacitor/core';
+
 function cn(...inputs: ClassValue[]) { return twMerge(clsx(inputs)); }
 
 interface ChatMessage {
@@ -115,17 +119,22 @@ export const GroupChat: React.FC = () => {
 
     // ── Request notification permission once ──
     useEffect(() => {
-        if (!('Notification' in window)) return;
-        if (Notification.permission === 'default') {
-            Notification.requestPermission().catch(() => {});
+        if (Capacitor.isNativePlatform()) {
+            // Android — request native permission
+            LocalNotifications.requestPermissions().catch(() => {});
+        } else {
+            // Browser
+            if (!('Notification' in window)) return;
+            if (Notification.permission === 'default') {
+                Notification.requestPermission().catch(() => {});
+            }
         }
     }, []);
 
-    // ── Play notification sound via Web Audio API (no external file needed) ──
+    // ── Play notification sound via Web Audio API (web only) ──
     const playNotificationSound = useCallback(() => {
         try {
             const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-            // Two-tone "ding" — like Messenger
             const playTone = (freq: number, startTime: number, duration: number, gain: number) => {
                 const osc = ctx.createOscillator();
                 const gainNode = ctx.createGain();
@@ -140,29 +149,42 @@ export const GroupChat: React.FC = () => {
                 osc.stop(startTime + duration);
             };
             const now = ctx.currentTime;
-            playTone(880, now, 0.15, 0.3);        // first ding (high)
-            playTone(1046, now + 0.12, 0.25, 0.25); // second ding (higher)
+            playTone(880, now, 0.15, 0.3);
+            playTone(1046, now + 0.12, 0.25, 0.25);
             setTimeout(() => ctx.close(), 600);
         } catch { /* audio blocked or not supported */ }
     }, []);
 
-    // ── Fire native OS notification ──
+    // ── Fire notification — native on Android, Web API on browser ──
     const fireNotification = useCallback((msg: ChatMessage) => {
-        // Play sound
-        playNotificationSound();
-
-        if (!('Notification' in window) || Notification.permission !== 'granted') return;
         const senderName = (msg as any).sender?.name || 'Someone';
         const body = msg.content
             ? (msg.content.length > 80 ? msg.content.slice(0, 80) + '…' : msg.content)
             : '📎 Sent a file';
-        try {
-            new Notification(`${senderName} · Group Chat`, {
-                body,
-                icon: '/favicon.ico',
-                tag: 'group-chat',
-            });
-        } catch { /* blocked by some browsers */ }
+
+        if (Capacitor.isNativePlatform()) {
+            // Android native notification — no AudioContext needed, system sound plays automatically
+            LocalNotifications.schedule({
+                notifications: [{
+                    id: Math.floor(Math.random() * 100000),
+                    title: `${senderName} · Group Chat`,
+                    body,
+                    smallIcon: 'ic_stat_icon_config_sample',
+                    sound: 'default',
+                }],
+            }).catch(() => {});
+        } else {
+            // Browser — Web Audio + Web Notifications
+            playNotificationSound();
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+            try {
+                new Notification(`${senderName} · Group Chat`, {
+                    body,
+                    icon: '/favicon.ico',
+                    tag: 'group-chat',
+                });
+            } catch { /* blocked */ }
+        }
     }, [playNotificationSound]);
 
     /* ── Fetch messages ── */
@@ -232,7 +254,7 @@ export const GroupChat: React.FC = () => {
                     fireNotification(incoming);
                 } else if (!atBottomRef.current) {
                     console.log('[Chat] Chat open but scrolled up → showing toast');
-                    playNotificationSound();
+                    if (!Capacitor.isNativePlatform()) playNotificationSound();
                     const senderName = (incoming as any).sender?.name || 'Someone';
                     const preview = incoming.content
                         ? (incoming.content.length > 50 ? incoming.content.slice(0, 50) + '…' : incoming.content)
