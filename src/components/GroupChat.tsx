@@ -118,8 +118,36 @@ export const GroupChat: React.FC = () => {
         }
     }, []);
 
+    // ── Play notification sound via Web Audio API (no external file needed) ──
+    const playNotificationSound = useCallback(() => {
+        try {
+            const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+            // Two-tone "ding" — like Messenger
+            const playTone = (freq: number, startTime: number, duration: number, gain: number) => {
+                const osc = ctx.createOscillator();
+                const gainNode = ctx.createGain();
+                osc.connect(gainNode);
+                gainNode.connect(ctx.destination);
+                osc.frequency.setValueAtTime(freq, startTime);
+                osc.type = 'sine';
+                gainNode.gain.setValueAtTime(0, startTime);
+                gainNode.gain.linearRampToValueAtTime(gain, startTime + 0.01);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+                osc.start(startTime);
+                osc.stop(startTime + duration);
+            };
+            const now = ctx.currentTime;
+            playTone(880, now, 0.15, 0.3);        // first ding (high)
+            playTone(1046, now + 0.12, 0.25, 0.25); // second ding (higher)
+            setTimeout(() => ctx.close(), 600);
+        } catch { /* audio blocked or not supported */ }
+    }, []);
+
     // ── Fire native OS notification ──
     const fireNotification = useCallback((msg: ChatMessage) => {
+        // Play sound
+        playNotificationSound();
+
         if (!('Notification' in window) || Notification.permission !== 'granted') return;
         const senderName = (msg as any).sender?.name || 'Someone';
         const body = msg.content
@@ -132,7 +160,7 @@ export const GroupChat: React.FC = () => {
                 tag: 'group-chat',
             });
         } catch { /* blocked by some browsers */ }
-    }, []);
+    }, [playNotificationSound]);
 
     /* ── Fetch messages ── */
     const fetchMessages = useCallback(async () => {
@@ -201,6 +229,7 @@ export const GroupChat: React.FC = () => {
                     fireNotification(incoming);
                 } else if (!atBottomRef.current) {
                     console.log('[Chat] Chat open but scrolled up → showing toast');
+                    playNotificationSound();
                     const senderName = (incoming as any).sender?.name || 'Someone';
                     const preview = incoming.content
                         ? (incoming.content.length > 50 ? incoming.content.slice(0, 50) + '…' : incoming.content)
@@ -218,7 +247,7 @@ export const GroupChat: React.FC = () => {
                 console.log('[Chat] Realtime channel status:', status);
             });
         return () => { supabase.removeChannel(channel); };
-    }, [fetchMessages, profile?.id, fireNotification]);
+    }, [fetchMessages, profile?.id, fireNotification, playNotificationSound]);
 
     useEffect(() => {
         if (atBottom) bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
