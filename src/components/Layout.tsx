@@ -367,12 +367,47 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                                 <AnimatePresence>
                                     {notifOpen && (
                                         <motion.div
-                                            initial={{ opacity: 0, scale: 0.95, y: -6 }}
-                                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                                            exit={{ opacity: 0, scale: 0.95, y: -6 }}
-                                            transition={{ type: 'spring', damping: 28, stiffness: 380 }}
-                                            className="absolute right-0 top-[calc(100%+0.5rem)] w-80 bg-white rounded-2xl border border-zinc-200 shadow-2xl z-50 overflow-hidden"
+                                            role="dialog"
+                                            aria-label="Notifications"
+                                            className="fixed inset-0 z-[55] bg-white flex flex-col"
+                                            initial={{ x: '100%' }}
+                                            animate={{ x: 0 }}
+                                            exit={{ x: '100%' }}
+                                            transition={{ type: 'spring', damping: 30, stiffness: 320 }}
                                         >
+                                            {/* Page header */}
+                                            <div className="flex items-center gap-3 px-4 shrink-0 border-b border-zinc-100 bg-white"
+                                                style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))', paddingBottom: '0.75rem' }}>
+                                                <button
+                                                    onClick={() => setNotifOpen(false)}
+                                                    className="w-9 h-9 rounded-xl border border-zinc-200 flex items-center justify-center text-zinc-600 hover:text-black active:scale-95 transition-all shrink-0"
+                                                >
+                                                    <ChevronLeft className="w-5 h-5" />
+                                                </button>
+                                                <div className="flex items-center gap-2 flex-1 min-w-0">
+                                                    <Bell className="w-4 h-4 text-zinc-700 shrink-0" />
+                                                    <span className="text-sm font-black text-black uppercase tracking-tight">Notifications</span>
+                                                    {unreadCount > 0 && (
+                                                        <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-black shrink-0">
+                                                            {unreadCount} new
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="flex items-center gap-1 shrink-0">
+                                                    {unreadCount > 0 && (
+                                                        <button onClick={markAllRead}
+                                                            className="text-[10px] font-bold text-zinc-400 hover:text-black px-2 py-1 rounded-lg hover:bg-zinc-50 transition-colors">
+                                                            Mark all read
+                                                        </button>
+                                                    )}
+                                                    {notifications.length > 0 && (
+                                                        <button onClick={clearAll}
+                                                            className="text-[10px] font-bold text-zinc-400 hover:text-red-500 px-2 py-1 rounded-lg hover:bg-zinc-50 transition-colors">
+                                                            Clear
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
                                             {/* Panel header */}
                                             <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-100">
                                                 <div className="flex items-center gap-2">
@@ -407,10 +442,8 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                                             {/* Permission status banner */}
                                             {notifPermission !== 'granted' && (
                                                 <div className={cn(
-                                                    "flex items-center justify-between gap-2 px-4 py-2.5 text-xs border-b",
-                                                    notifPermission === 'denied'
-                                                        ? "bg-red-50 border-red-100"
-                                                        : "bg-amber-50 border-amber-100"
+                                                    "flex items-center justify-between gap-2 px-4 py-3 text-xs border-b shrink-0",
+                                                    notifPermission === 'denied' ? "bg-red-50 border-red-100" : "bg-amber-50 border-amber-100"
                                                 )}>
                                                     <div className="flex items-center gap-2 min-w-0">
                                                         <span className={notifPermission === 'denied' ? "text-red-500" : "text-amber-500"}>
@@ -419,15 +452,12 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                                                         <span className={cn("font-semibold leading-tight", notifPermission === 'denied' ? "text-red-700" : "text-amber-700")}>
                                                             {notifPermission === 'denied'
                                                                 ? 'Notifications blocked. Enable in browser settings.'
-                                                                : 'Allow notifications to get alerts on your device.'
-                                                            }
+                                                                : 'Allow notifications to get alerts on your device.'}
                                                         </span>
                                                     </div>
                                                     {notifPermission !== 'denied' && (
                                                         <button
-                                                            onClick={() => {
-                                                                Notification.requestPermission().then(p => setNotifPermission(p));
-                                                            }}
+                                                            onClick={() => { Notification.requestPermission().then(p => setNotifPermission(p)); }}
                                                             className="shrink-0 px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[10px] font-black transition-colors cursor-pointer"
                                                         >
                                                             Allow
@@ -437,40 +467,38 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                                             )}
 
                                             {/* Notification list */}
-                                            <div className="max-h-80 overflow-y-auto">
+                                            <div className="flex-1 overflow-y-auto">
                                                 {notifications.length === 0 ? (
-                                                    <div className="flex flex-col items-center justify-center py-10 gap-2 text-zinc-300">
-                                                        <Bell className="w-8 h-8" />
-                                                        <p className="text-xs font-bold text-zinc-400">No notifications yet</p>
-                                                        <p className="text-[10px] text-zinc-300">New applicants will appear here</p>
+                                                    <div className="flex flex-col items-center justify-center h-full gap-3 text-zinc-300 py-24">
+                                                        <Bell className="w-12 h-12" />
+                                                        <p className="text-sm font-bold text-zinc-400">No notifications yet</p>
+                                                        <p className="text-xs text-zinc-300">New applicants will appear here</p>
                                                     </div>
                                                 ) : (
-                                                    <ul className="divide-y divide-zinc-50">
+                                                    <ul className="divide-y divide-zinc-100">
                                                         {notifications.map(notif => (
                                                             <li
                                                                 key={notif.id}
                                                                 onClick={() => {
-                                                                    setNotifications(prev =>
-                                                                        prev.map(n => n.id === notif.id ? { ...n, read: true } : n)
-                                                                    );
+                                                                    setNotifications(prev => prev.map(n => n.id === notif.id ? { ...n, read: true } : n));
                                                                     setActiveTab('Applicants');
                                                                     setNotifOpen(false);
                                                                 }}
                                                                 className={cn(
-                                                                    "flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-zinc-50",
+                                                                    "flex items-start gap-3 px-4 py-4 cursor-pointer transition-colors hover:bg-zinc-50 active:bg-zinc-100",
                                                                     !notif.read && "bg-emerald-50/60"
                                                                 )}
                                                             >
-                                                                <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0 mt-0.5">
-                                                                    <UserPlus className="w-4 h-4 text-emerald-600" />
+                                                                <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0 mt-0.5">
+                                                                    <UserPlus className="w-5 h-5 text-emerald-600" />
                                                                 </div>
                                                                 <div className="flex-1 min-w-0">
-                                                                    <p className="text-xs font-black text-black truncate">{notif.name}</p>
-                                                                    <p className="text-[10px] text-zinc-500 font-medium">Applied via hiring portal</p>
-                                                                    <p className="text-[9px] text-zinc-400 font-medium mt-0.5">{timeAgo(notif.time)}</p>
+                                                                    <p className="text-sm font-black text-black truncate">{notif.name}</p>
+                                                                    <p className="text-xs text-zinc-500 font-medium mt-0.5">Applied via hiring portal</p>
+                                                                    <p className="text-[10px] text-zinc-400 font-medium mt-0.5">{timeAgo(notif.time)}</p>
                                                                 </div>
                                                                 {!notif.read && (
-                                                                    <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0 mt-1.5" />
+                                                                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0 mt-1.5" />
                                                                 )}
                                                             </li>
                                                         ))}
@@ -478,16 +506,13 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                                                 )}
                                             </div>
 
-                                            {/* Footer — go to applicants */}
+                                            {/* Footer */}
                                             {notifications.length > 0 && (
-                                                <div className="border-t border-zinc-100 p-2">
+                                                <div className="border-t border-zinc-100 p-3 shrink-0"
+                                                    style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
                                                     <button
-                                                        onClick={() => {
-                                                            markAllRead();
-                                                            setActiveTab('Applicants');
-                                                            setNotifOpen(false);
-                                                        }}
-                                                        className="w-full py-2 text-xs font-bold text-zinc-600 hover:text-black hover:bg-zinc-50 rounded-xl transition-colors cursor-pointer"
+                                                        onClick={() => { markAllRead(); setActiveTab('Applicants'); setNotifOpen(false); }}
+                                                        className="w-full py-3 text-sm font-bold text-zinc-600 hover:text-black hover:bg-zinc-50 rounded-xl transition-colors cursor-pointer"
                                                     >
                                                         View all applicants →
                                                     </button>
