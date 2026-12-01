@@ -17,8 +17,8 @@ import {
   BookOpen,
   Printer,
 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
 import { compressImageFile } from '../lib/storageUtils';
+import { uploadImage } from '../lib/cloudinary';
 import { PARTNER_PROGRAM_CONFIG } from '../lib/partnerConfig';
 import { savePartnerApplication, checkDuplicateSubmission } from '../lib/partners';
 import { buildPartnerCertificateHTML } from '../lib/partnerCertificate';
@@ -201,24 +201,12 @@ export function PartnerProgram() {
       let profilePictureUrl: string | undefined;
       if (formData.profilePicture) {
         const compressedPic = await compressImageFile(formData.profilePicture);
-        const ext = compressedPic.name.split('.').pop()?.toLowerCase() || 'jpg';
-        const safeEmail = formData.email.replace(/[^a-zA-Z0-9]/g, '_');
-        const fileName = `${Date.now()}_${safeEmail}.${ext}`;
-        const { error: upErr } = await supabase.storage
-          .from('partner_profiles')
-          .upload(`public/${fileName}`, compressedPic, {
-            cacheControl: '3600',
-            upsert: false,
-            contentType: compressedPic.type,
-          });
-        if (upErr) {
-          console.warn('Profile picture upload failed:', upErr.message);
+        try {
+          const uploaded = await uploadImage(compressedPic, 'webnegosyo/partner_profiles');
+          profilePictureUrl = uploaded.url;
+        } catch (err: any) {
+          console.warn('Profile picture upload failed:', err?.message);
           // Non-blocking: continue without picture rather than blocking submission
-        } else {
-          const { data: pub } = supabase.storage
-            .from('partner_profiles')
-            .getPublicUrl(`public/${fileName}`);
-          profilePictureUrl = pub.publicUrl;
         }
       }
 

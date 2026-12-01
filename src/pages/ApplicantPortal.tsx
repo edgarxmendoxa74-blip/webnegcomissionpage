@@ -6,8 +6,8 @@ import {
     saveStage1Applicant,
     updateStage2Answers
 } from '../lib/applicants';
-import { supabase } from '../lib/supabase';
 import { compressImageFile, deleteStorageFileByUrl } from '../lib/storageUtils';
+import { uploadImage } from '../lib/cloudinary';
 import {
     User,
     Mail,
@@ -278,24 +278,15 @@ export const ApplicantPortal: React.FC = () => {
             setError(null);
             setUploadingImage(true);
 
-            // Compress image before uploading to save Supabase Storage space
+            // Compress image before uploading to save bandwidth
             const compressedFile = await compressImageFile(file);
 
-            // Try uploading directly to Supabase storage first
             let storedUrl = '';
             try {
-                const ext = compressedFile.name.split('.').pop() || 'jpg';
-                const filePath = `resumes/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-                const { error: upErr } = await supabase.storage.from('profiles').upload(filePath, compressedFile, {
-                    upsert: true,
-                    contentType: compressedFile.type || 'image/jpeg',
-                });
-                if (!upErr) {
-                    const { data: { publicUrl } } = supabase.storage.from('profiles').getPublicUrl(filePath);
-                    if (publicUrl) storedUrl = publicUrl;
-                }
-            } catch {
-                // Ignore storage error, fallback to base64
+                const uploaded = await uploadImage(compressedFile, 'webnegosyo/applicants');
+                storedUrl = uploaded.url;
+            } catch (err: any) {
+                console.warn('Cloudinary upload failed, falling back to base64:', err?.message);
             }
 
             if (storedUrl) {

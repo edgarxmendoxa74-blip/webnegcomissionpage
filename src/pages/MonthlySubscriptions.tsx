@@ -89,18 +89,36 @@ function toISODate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function addOneMonthISO(isoDate: string): string {
+type PlanChoice = 'monthly' | '7months' | 'yearly';
+
+const PLAN_OPTIONS: { value: PlanChoice; label: string; months: number }[] = [
+  { value: 'monthly', label: 'Monthly (1 month)', months: 1 },
+  { value: '7months', label: '7 Months', months: 7 },
+  { value: 'yearly', label: 'Yearly (12 months)', months: 12 },
+];
+
+function addMonthsISO(isoDate: string, months: number): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
   if (!m) return isoDate;
   const year = Number(m[1]);
   const month = Number(m[2]) - 1;
   const day = Number(m[3]);
-  const next = new Date(year, month + 1, day);
-  // Handle end-of-month rollover (e.g. Jan 31 -> Feb 28)
-  if (next.getMonth() !== (month + 1) % 12) {
-    next.setDate(0);
-  }
+  const next = new Date(year, month + months, day);
+  if (next.getMonth() !== (month + months) % 12) next.setDate(0);
   return toISODate(next);
+}
+
+function addOneMonthISO(isoDate: string): string {
+  return addMonthsISO(isoDate, 1);
+}
+
+function getPlanLabel(startIso: string, dueIso: string): string {
+  const diffMonths = Math.round(
+    (new Date(dueIso).getTime() - new Date(startIso).getTime()) / (1000 * 60 * 60 * 24 * 30)
+  );
+  if (diffMonths >= 11) return 'Yearly';
+  if (diffMonths >= 6) return '7 Months';
+  return 'Monthly';
 }
 
 function formatReadableDate(iso: string | null | undefined): string {
@@ -183,6 +201,7 @@ export const MonthlySubscriptions: React.FC = () => {
   const [monthlyPrice, setMonthlyPrice] = useState('');
   const [startDate, setStartDate] = useState(todayIso);
   const [dueDate, setDueDate] = useState(() => addOneMonthISO(todayIso));
+  const [plan, setPlan] = useState<PlanChoice>('monthly');
   const [notes, setNotes] = useState('');
 
   // Confirm Payment Modal
@@ -289,6 +308,7 @@ export const MonthlySubscriptions: React.FC = () => {
     setPackagePrice('');
     setMonthlyPrice('');
     setStartDate(todayIso);
+    setPlan('monthly');
     setDueDate(addOneMonthISO(todayIso));
     setNotes('');
     setFormError('');
@@ -306,6 +326,13 @@ export const MonthlySubscriptions: React.FC = () => {
     setMonthlyPrice(String(sub.monthly_price));
     setStartDate(sub.start_date);
     setDueDate(sub.due_date);
+    // Detect plan from due_date diff
+    const startMs = new Date(sub.start_date).getTime();
+    const dueMs = new Date(sub.due_date).getTime();
+    const diffMonths = Math.round((dueMs - startMs) / (1000 * 60 * 60 * 24 * 30));
+    if (diffMonths >= 11) setPlan('yearly');
+    else if (diffMonths >= 6) setPlan('7months');
+    else setPlan('monthly');
     setNotes(sub.notes || '');
     setFormError('');
     setShowFormModal(true);
@@ -783,6 +810,10 @@ export const MonthlySubscriptions: React.FC = () => {
                     <p className="text-xs font-black text-[#E8191A] mt-0.5">{peso(sub.monthly_price)}/mo</p>
                   </div>
                   <div>
+                    <p className="text-[8px] font-black text-zinc-400 uppercase tracking-widest">Plan</p>
+                    <p className="text-xs font-black text-black mt-0.5">{getPlanLabel(sub.start_date, sub.due_date)}</p>
+                  </div>
+                  <div>
                     <p className="text-[8px] font-black text-zinc-400 uppercase tracking-widest">Due Date</p>
                     <p
                       className={`text-xs font-black mt-0.5 ${
@@ -1199,8 +1230,9 @@ export const MonthlySubscriptions: React.FC = () => {
                           onChange={(e) => {
                             const val = e.target.value;
                             setStartDate(val);
-                            if (!editingSub && val) {
-                              setDueDate(addOneMonthISO(val));
+                            if (val) {
+                              const opt = PLAN_OPTIONS.find(p => p.value === plan)!;
+                              setDueDate(addMonthsISO(val, opt.months));
                             }
                           }}
                           className={inputCls}
@@ -1208,14 +1240,31 @@ export const MonthlySubscriptions: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className={labelCls}>Due Date *</label>
-                        <input
-                          type="date"
-                          value={dueDate}
-                          onChange={(e) => setDueDate(e.target.value)}
-                          className={inputCls}
-                          required
-                        />
+                        <label className={labelCls}>Subscription Plan *</label>
+                        <div className="grid grid-cols-1 gap-2">
+                          {PLAN_OPTIONS.map(opt => (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => {
+                                setPlan(opt.value);
+                                if (startDate) setDueDate(addMonthsISO(startDate, opt.months));
+                              }}
+                              className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all ${
+                                plan === opt.value
+                                  ? 'bg-black text-white border-black shadow-sm'
+                                  : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:border-zinc-400'
+                              }`}
+                            >
+                              <span>{opt.label}</span>
+                              {plan === opt.value && (
+                                <span className="text-[9px] font-black text-zinc-300 uppercase tracking-widest">
+                                  Due: {formatReadableDate(dueDate)}
+                                </span>
+                              )}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     </div>
 

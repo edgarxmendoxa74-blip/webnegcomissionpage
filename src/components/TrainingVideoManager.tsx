@@ -5,6 +5,7 @@ import {
     saveTrainingVideo,
     deleteTrainingVideo,
     uploadTrainingVideoFile,
+    MAX_TRAINING_VIDEO_MB,
 } from '../lib/trainingVideos';
 import {
     Video,
@@ -89,6 +90,15 @@ export const TrainingVideoManager: React.FC<TrainingVideoManagerProps> = ({
         if (!file) return;
         if (!file.type.startsWith('video/')) {
             setErrorMessage('Please select a valid video file (MP4, WebM, MOV).');
+            return;
+        }
+        const mb = (file.size / (1024 * 1024)).toFixed(1);
+        if (file.size > MAX_TRAINING_VIDEO_MB * 1024 * 1024) {
+            setErrorMessage(
+                `Video is too large (${mb} MB). Maximum is ${MAX_TRAINING_VIDEO_MB} MB — ` +
+                `compress it or upload to YouTube and paste the link instead.`
+            );
+            e.target.value = '';
             return;
         }
         setUploading(true);

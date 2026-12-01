@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { deleteStorageFileByUrl } from './storageUtils';
+import { uploadVideo } from './cloudinary';
 
 export interface TrainingVideo {
     id: 1 | 2 | 3;
@@ -235,40 +236,35 @@ export const deleteTrainingVideo = async (videoId: number): Promise<TrainingVide
 };
 
 /**
- * Upload Video File to Supabase Storage Bucket ('profiles' or 'training_videos')
+ * Upload a training video file to Cloudinary (≤ 50 MB).
  */
+/** Hard cap for training video uploads. Cloudinary free plan allows 100 MB,
+ *  but 50 MB keeps bandwidth/credit usage low. */
+export const MAX_TRAINING_VIDEO_MB = 50;
+export const MAX_TRAINING_VIDEO_BYTES = MAX_TRAINING_VIDEO_MB * 1024 * 1024;
+
 export const uploadTrainingVideoFile = async (
     file: File,
     videoId: number,
     onProgress?: (progress: number) => void
 ): Promise<{ url: string; fileName: string; fileSize: string }> => {
-    const ext = file.name.split('.').pop() || 'mp4';
-    const fileName = `training_video_${videoId}_${Date.now()}.${ext}`;
-    const filePath = `training_videos/${fileName}`;
+    if (file.size > MAX_TRAINING_VIDEO_BYTES) {
+        const mb = (file.size / (1024 * 1024)).toFixed(1);
+        throw new Error(
+            `Video is too large (${mb} MB). Maximum is ${MAX_TRAINING_VIDEO_MB} MB — ` +
+            `please compress it or upload to YouTube and paste the link instead.`
+        );
+    }
 
     if (onProgress) onProgress(20);
 
     const list = await fetchTrainingVideos();
     const oldVideoUrl = list.find(v => v.id === videoId)?.video_url;
 
-    // Try storage in 'profiles' bucket (already verified to exist)
-    const { error: upErr } = await supabase.storage
-        .from('profiles')
-        .upload(filePath, file, {
-            upsert: true,
-            contentType: file.type || 'video/mp4'
-        });
+    const uploaded = await uploadVideo(file, `webnegosyo/training_videos/${videoId}`);
+    const publicUrl = uploaded.url;
 
     if (onProgress) onProgress(80);
-
-    if (upErr) {
-        console.warn('Supabase storage upload failed:', upErr.message);
-        throw new Error(`Upload failed: ${upErr.message}. You can also paste a direct YouTube or video URL.`);
-    }
-
-    const { data: { publicUrl } } = supabase.storage
-        .from('profiles')
-        .getPublicUrl(filePath);
 
     if (oldVideoUrl && oldVideoUrl !== publicUrl) {
         void deleteStorageFileByUrl(oldVideoUrl);

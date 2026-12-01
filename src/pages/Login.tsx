@@ -106,10 +106,10 @@ export const LoginPage: React.FC = () => {
                         if (!signUpData.user) throw new Error('Failed to create owner user');
 
                         const { error: profileError } = await supabase.from('workers').insert({
-                            name: 'Owner',
+                            name: 'Admin',
                             email: ownerEmail,
                             user_id: signUpData.user.id,
-                            role: 'Owner',
+                            role: 'Admin',
                             is_owner: true,
                             active: true
                         });
@@ -237,7 +237,7 @@ export const LoginPage: React.FC = () => {
                             <div className="w-11 h-11 sm:w-16 sm:h-16 bg-white/10 rounded-2xl flex items-center justify-center mb-4 sm:mb-8 mx-auto md:mx-0 group-hover:bg-white group-hover:text-black transition-colors">
                                 <Lock className="w-5 h-5 sm:w-8 sm:h-8 text-white group-hover:text-black" />
                             </div>
-                            <h3 className="text-xl sm:text-3xl font-black text-white uppercase italic tracking-tighter mb-1 sm:mb-2">Owner Entrance</h3>
+                            <h3 className="text-xl sm:text-3xl font-black text-white uppercase italic tracking-tighter mb-1 sm:mb-2">Admin Entrance</h3>
                             <p className="text-zinc-500 text-[10px] font-bold uppercase tracking-widest leading-relaxed">
                                 Administrative controls, team management, and global financial oversight.
                             </p>
@@ -294,7 +294,7 @@ export const LoginPage: React.FC = () => {
                         <LogoMark className="h-12 sm:h-16 w-auto text-ink mx-auto mb-2 sm:mb-3" />
                         <p className="text-lg font-extrabold tracking-tight text-ink mb-5">WebNegosyo</p>
                         <h1 className="text-3xl font-extrabold tracking-tight text-ink mb-2">
-                            {isRegistering ? 'Join Team' : portal === 'owner' ? 'Owner Login' : 'Agent Access'}
+                            {isRegistering ? 'Join Team' : portal === 'owner' ? 'Admin Login' : 'Agent Access'}
                         </h1>
                         <p className="text-zinc-400 text-[8px] font-black uppercase tracking-[0.3em]">
                             {portal === 'owner' ? 'Administrative Suite' : 'Sales Representative Portal'}
@@ -433,7 +433,7 @@ export const LoginPage: React.FC = () => {
                             {loading ? (
                                 <Loader2 className="w-5 h-5 animate-spin" />
                             ) : (
-                                isRegistering ? "Register Account" : portal === 'owner' ? "Authorize Login" : "Agent Sign In"
+                                isRegistering ? "Register Account" : portal === 'owner' ? "Admin Login" : "Agent Sign In"
                             )}
                         </button>
 

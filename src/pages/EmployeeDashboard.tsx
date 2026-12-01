@@ -32,6 +32,7 @@ import {
     BarChart3,
     Lock,
     CalendarClock,
+    MoreVertical,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { clsx, type ClassValue } from 'clsx';
@@ -45,6 +46,8 @@ import { MonthlySubscriptions } from './MonthlySubscriptions';
 import { LogoMark } from '../components/Logo';
 import { isBiometricsAvailable, registerBiometrics, getRegisteredBiometrics, removeBiometrics } from '../lib/biometrics';
 import { compressImageFile, deleteStorageFileByUrl } from '../lib/storageUtils';
+import { uploadImage } from '../lib/cloudinary';
+import { GroupChat } from '../components/GroupChat';
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -98,6 +101,19 @@ export const EmployeeDashboard: React.FC = () => {
     const [isSaving, setIsSaving] = useState(false);
     const [activeSection, setActiveSection] = useState<'deals' | 'subscriptions' | 'audit' | 'analytics' | 'profile'>('deals');
     const [showTerms, setShowTerms] = useState(false);
+    const [userMenuOpen, setUserMenuOpen] = useState(false);
+    const userMenuRef = React.useRef<HTMLDivElement>(null);
+
+    React.useEffect(() => {
+        if (!userMenuOpen) return;
+        const handler = (e: MouseEvent) => {
+            if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+                setUserMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handler);
+        return () => document.removeEventListener('mousedown', handler);
+    }, [userMenuOpen]);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | string>('all');
     const [mobileDealsView, setMobileDealsView] = useState<'cards' | 'sheet'>('cards');
@@ -366,8 +382,6 @@ export const EmployeeDashboard: React.FC = () => {
     // Tip is strictly separate and NOT included in commission or balance.
     const getCommission = (lead: { payment_status?: string | null; deal_value: number | string; commission_rate?: number | string | null }) =>
         dealCommission(lead, workerRate);
-
-    const totalCommission = leads.reduce((sum, l) => sum + getCommission(l), 0);
 
     // Analytics helper functions
     const getClosedDeals = () => leads.filter(l => l.status === 'closed');
@@ -703,17 +717,9 @@ export const EmployeeDashboard: React.FC = () => {
 
     const handleUpload = async (file: File, path: string) => {
         const processed = await compressImageFile(file);
-        const fileExt = processed.name.split('.').pop() || 'jpg';
-        const fileName = `${Date.now()}_${Math.random().toString(36).slice(2)}.${fileExt}`;
-        const filePath = `${path}/${fileName}`;
         try {
-            const { error: uploadError } = await supabase.storage.from('profiles').upload(filePath, processed, {
-                upsert: true,
-                contentType: processed.type || undefined,
-            });
-            if (uploadError) throw uploadError;
-            const { data: { publicUrl } } = supabase.storage.from('profiles').getPublicUrl(filePath);
-            return publicUrl;
+            const uploaded = await uploadImage(processed, `webnegosyo/${path}`);
+            return uploaded.url;
         } catch (err: any) {
             const msg = (err && err.message) ? err.message : 'Upload failed. Check your internet connection and try again.';
             throw new Error(msg);
@@ -806,21 +812,47 @@ export const EmployeeDashboard: React.FC = () => {
                                 </p>
                             </div>
                         </button>
-                        <button
-                            onClick={() => setShowTerms(true)}
-                            className="flex items-center gap-2 p-2 lg:px-4 lg:py-2.5 text-zinc-500 hover:text-ink hover:bg-zinc-100 rounded-lg lg:rounded-xl transition-all"
-                            title="Terms & Policies"
-                        >
-                            <ScrollText className="w-4 h-4 lg:w-5 lg:h-5" />
-                            <span className="hidden lg:inline text-[10px] font-black uppercase tracking-widest">Terms & Policies</span>
-                        </button>
-                        <button
-                            onClick={signOut}
-                            className="p-2 lg:p-3 text-zinc-400 hover:text-red-500 hover:bg-red-50 rounded-lg lg:rounded-xl transition-all"
-                            title="Logout"
-                        >
-                            <LogOut className="w-4 h-4 lg:w-5 lg:h-5" />
-                        </button>
+                        {/* User dropdown menu */}
+                        <div className="relative" ref={userMenuRef}>
+                            <button
+                                type="button"
+                                onClick={() => setUserMenuOpen(o => !o)}
+                                aria-label="Menu"
+                                className={`flex items-center justify-center w-9 h-9 rounded-xl border transition-all active:scale-95 ${
+                                    userMenuOpen ? 'bg-black text-white border-black' : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-400'
+                                }`}
+                            >
+                                <MoreVertical className="w-4 h-4" />
+                            </button>
+
+                            <AnimatePresence>
+                                {userMenuOpen && (
+                                    <motion.div
+                                        initial={{ opacity: 0, scale: 0.95, y: -6 }}
+                                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                                        exit={{ opacity: 0, scale: 0.95, y: -6 }}
+                                        transition={{ type: 'spring', damping: 28, stiffness: 380 }}
+                                        className="absolute right-0 top-[calc(100%+0.5rem)] w-52 bg-white rounded-2xl border border-zinc-200 shadow-2xl z-50 overflow-hidden py-1.5"
+                                    >
+                                        <button
+                                            onClick={() => { setShowTerms(true); setUserMenuOpen(false); }}
+                                            className="flex items-center gap-3 w-full px-4 py-3 text-xs font-bold text-zinc-700 hover:bg-zinc-50 transition-colors"
+                                        >
+                                            <ScrollText className="w-4 h-4 text-zinc-400 shrink-0" />
+                                            Terms & Policies
+                                        </button>
+                                        <div className="border-t border-zinc-100 mx-2" />
+                                        <button
+                                            onClick={() => { signOut(); setUserMenuOpen(false); }}
+                                            className="flex items-center gap-3 w-full px-4 py-3 text-xs font-bold text-red-500 hover:bg-red-50 transition-colors"
+                                        >
+                                            <LogOut className="w-4 h-4 shrink-0" />
+                                            Logout
+                                        </button>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </div>
                     </div>
                 </div>
             </header>
@@ -909,13 +941,7 @@ export const EmployeeDashboard: React.FC = () => {
                                 </div>
 
                                 {/* Summary cards */}
-                                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
-                                    <div className="col-span-2 lg:col-span-1 bg-ink text-white rounded-2xl p-4 lg:p-5 shadow-xl relative overflow-hidden">
-                                        <div className="absolute -top-10 -right-10 w-32 h-32 bg-white/10 rounded-full blur-3xl" />
-                                        <p className="text-[8px] font-black uppercase tracking-[0.25em] text-zinc-400 relative">Total Commission</p>
-                                        <p className="text-2xl lg:text-3xl font-black tracking-tighter tabular-nums mt-2 relative">₱{totalCommission.toLocaleString()}</p>
-                                        <p className="text-[8px] font-bold uppercase tracking-widest text-zinc-400 mt-2 relative">₱300 (5499) / ₱250 (3499) per fully paid deal</p>
-                                    </div>
+                                <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4">
                                     {[
                                         { label: 'Fully Paid', count: dealCounts.paid, dot: 'bg-green-500', filter: 'Fully Paid' },
                                         { label: 'Downpayment', count: dealCounts.dp, dot: 'bg-zinc-400', filter: 'Downpayment Only' },
@@ -1835,6 +1861,7 @@ export const EmployeeDashboard: React.FC = () => {
 
                                             {/* Excel Spreadsheet Summary / Totals Row */}
                                             {filteredLeads.length > 0 && (
+                                                <tfoot>
                                                 <tr className="bg-slate-100 font-bold border-t-2 border-b-2 border-slate-400 text-xs text-slate-900 select-none">
                                                     <td colSpan={2} className="px-3 py-3 border-r border-slate-300">
                                                         <div className="flex items-center justify-between">
@@ -1883,6 +1910,7 @@ export const EmployeeDashboard: React.FC = () => {
                                                     <td className="px-3 py-3 border-r border-slate-300"></td>
                                                     <td className="px-3 py-3"></td>
                                                 </tr>
+                                                </tfoot>
                                             )}
                                         </table>
                                     </div>
@@ -2902,47 +2930,20 @@ export const EmployeeDashboard: React.FC = () => {
                                     </div>
                                 </div>
 
-                                {/* Package Preset Selector */}
+                                {/* Package Price Input */}
                                 <div className="space-y-1.5">
                                     <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block">
                                         Package Price (₱)
                                     </label>
-                                    <div className="grid grid-cols-3 gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => setEditForm({ ...editForm, deal_value: 3499 })}
-                                            className={cn(
-                                                "p-2.5 rounded-xl border text-center transition-all",
-                                                editForm.deal_value === 3499
-                                                    ? "bg-black text-white border-black font-black"
-                                                    : "bg-zinc-50 hover:bg-zinc-100 text-zinc-800 border-zinc-200 font-bold"
-                                            )}
-                                        >
-                                            <p className="text-xs">₱3,499</p>
-                                            <span className="text-[8px] uppercase tracking-wider block opacity-80">Comm: ₱250</span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setEditForm({ ...editForm, deal_value: 5499 })}
-                                            className={cn(
-                                                "p-2.5 rounded-xl border text-center transition-all",
-                                                editForm.deal_value === 5499
-                                                    ? "bg-black text-white border-black font-black"
-                                                    : "bg-zinc-50 hover:bg-zinc-100 text-zinc-800 border-zinc-200 font-bold"
-                                            )}
-                                        >
-                                            <p className="text-xs">₱5,499</p>
-                                            <span className="text-[8px] uppercase tracking-wider block opacity-80">Comm: ₱300</span>
-                                        </button>
-                                        <div className="relative">
-                                            <input
-                                                type="number"
-                                                value={editForm.deal_value || ''}
-                                                onChange={(e) => setEditForm({ ...editForm, deal_value: Number(e.target.value) || 0 })}
-                                                placeholder="Custom"
-                                                className="w-full h-full p-2.5 bg-zinc-50 border border-zinc-200 rounded-xl font-bold text-xs text-center outline-none focus:border-black"
-                                            />
-                                        </div>
+                                    <div className="relative">
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-zinc-400">₱</span>
+                                        <input
+                                            type="number"
+                                            value={editForm.deal_value || ''}
+                                            onChange={(e) => setEditForm({ ...editForm, deal_value: Number(e.target.value) || 0 })}
+                                            placeholder="0"
+                                            className="w-full pl-7 pr-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl font-bold text-xs outline-none focus:border-black transition-all tabular-nums"
+                                        />
                                     </div>
                                 </div>
 
@@ -3091,12 +3092,38 @@ export const EmployeeDashboard: React.FC = () => {
                                     </label>
                                     <div className="flex items-center gap-3 p-3 bg-zinc-50 border border-zinc-200 rounded-xl">
                                         {(editForm.proof_image_url || proofFile) && (
-                                            <div className="w-12 h-12 rounded-lg overflow-hidden border border-zinc-300 shrink-0 bg-white">
+                                            <div className="w-12 h-12 rounded-lg overflow-hidden border border-zinc-300 shrink-0 bg-white relative group">
                                                 <img
                                                     src={proofFile ? URL.createObjectURL(proofFile) : editForm.proof_image_url}
                                                     alt="Receipt Preview"
                                                     className="w-full h-full object-cover"
                                                 />
+                                                {/* Delete button overlay */}
+                                                {!proofFile && editForm.proof_image_url && (
+                                                    <button
+                                                        type="button"
+                                                        title="Remove proof image"
+                                                        onClick={() => {
+                                                            void deleteStorageFileByUrl(editForm.proof_image_url);
+                                                            setEditForm(f => ({ ...f, proof_image_url: '' }));
+                                                            setProofFile(null);
+                                                        }}
+                                                        className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg"
+                                                    >
+                                                        <Trash2 className="w-4 h-4 text-white" />
+                                                    </button>
+                                                )}
+                                                {/* Clear selected file */}
+                                                {proofFile && (
+                                                    <button
+                                                        type="button"
+                                                        title="Cancel selected file"
+                                                        onClick={() => setProofFile(null)}
+                                                        className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg"
+                                                    >
+                                                        <X className="w-4 h-4 text-white" />
+                                                    </button>
+                                                )}
                                             </div>
                                         )}
                                         <div className="flex-1 min-w-0">
@@ -3106,7 +3133,11 @@ export const EmployeeDashboard: React.FC = () => {
                                                 onChange={(e) => setProofFile(e.target.files?.[0] || null)}
                                                 className="text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[10px] file:font-black file:uppercase file:bg-black file:text-white hover:file:bg-zinc-800 cursor-pointer"
                                             />
-                                            <p className="text-[9px] text-zinc-400 mt-1">Select a new image to replace current proof.</p>
+                                            <p className="text-[9px] text-zinc-400 mt-1">
+                                                {editForm.proof_image_url && !proofFile
+                                                    ? 'Hover the image and click 🗑 to remove, or select a new file to replace.'
+                                                    : 'Select an image to upload as proof of payment.'}
+                                            </p>
                                         </div>
                                     </div>
                                 </div>
@@ -3244,6 +3275,9 @@ export const EmployeeDashboard: React.FC = () => {
                     </div>
                 )}
             </AnimatePresence>
+
+            {/* Group Chat */}
+            <GroupChat />
         </div >
     );
 };

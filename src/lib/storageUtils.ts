@@ -80,9 +80,20 @@ export async function compressImageFile(
 /**
  * Extracts bucket name & object path from a Supabase public Storage URL
  * and deletes the file safely (non-blocking).
+ * Cloudinary URLs are routed to the cloudinary-media Edge Function instead.
  */
+import { isCloudinaryUrl, parseCloudinaryUrl, destroyCloudinaryAsset } from './cloudinary';
+
 export async function deleteStorageFileByUrl(publicUrl?: string | null): Promise<void> {
-  if (!publicUrl || !publicUrl.includes('/storage/v1/object/public/')) return;
+  if (!publicUrl) return;
+  if (isCloudinaryUrl(publicUrl)) {
+    console.log('[Cloudinary] deleteStorageFileByUrl called with:', publicUrl);
+    const parsed = parseCloudinaryUrl(publicUrl);
+    console.log('[Cloudinary] parsed result:', parsed);
+    if (parsed) void destroyCloudinaryAsset(parsed.publicId, parsed.resourceType);
+    return;
+  }
+  if (!publicUrl.includes('/storage/v1/object/public/')) return;
   try {
     const marker = '/storage/v1/object/public/';
     const idx = publicUrl.indexOf(marker);

@@ -19,6 +19,8 @@ import {
     Award,
     FileSpreadsheet,
     CalendarClock,
+    ChevronLeft,
+    Shield,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { clsx, type ClassValue } from 'clsx';
@@ -26,6 +28,8 @@ import { twMerge } from 'tailwind-merge';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { LogoMark } from './Logo';
+import { GroupChat } from './GroupChat';
+import { ADMIN_AVATAR_URL } from '../assets/admin-avatar';
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -95,6 +99,20 @@ const moreItems = navItems.filter((n) => !primaryLabels.includes(n.label));
 export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) => {
     const { profile, isOwner, signOut } = useAuth();
     const [moreOpen, setMoreOpen] = React.useState(false);
+    const [showTerms, setShowTerms] = React.useState(false);
+    const [userMenuOpen, setUserMenuOpen] = React.useState(false);
+    const userMenuRef = React.useRef<HTMLDivElement>(null);
+
+    React.useEffect(() => {
+        if (!userMenuOpen) return;
+        const handler = (e: MouseEvent) => {
+            if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+                setUserMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handler);
+        return () => document.removeEventListener('mousedown', handler);
+    }, [userMenuOpen]);
     const [showReset, setShowReset] = React.useState(false);
     const [resetConfirm, setResetConfirm] = React.useState('');
     const [isResetting, setIsResetting] = React.useState(false);
@@ -253,14 +271,14 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                 {profile.photo_url ? (
                     <img src={profile.photo_url} alt="" className="w-full h-full object-cover" />
                 ) : isOwner ? (
-                    <LogoMark className="w-6 h-6 object-contain" />
+                    <img src={ADMIN_AVATAR_URL} alt="Admin" className="w-full h-full object-cover p-1" />
                 ) : (
                     profile.name?.charAt(0) || 'U'
                 )}
             </div>
             <div className="flex-1 min-w-0">
-                <p className="text-xs font-black truncate text-black uppercase tracking-tight">{profile.name || 'User'}</p>
-                <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">{isOwner ? 'Owner' : 'Employee'}</p>
+                <p className="text-xs font-black truncate text-black uppercase tracking-tight">{isOwner ? 'Admin' : (profile.name || 'User')}</p>
+                <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">{isOwner ? 'Admin' : 'Employee'}</p>
             </div>
         </>
     );
@@ -289,17 +307,15 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                             onClick={() => setActiveTab(item.label)}
                         />
                     ))}
+                    {/* Logout at the bottom of nav */}
+                    <NavItem
+                        icon={LogOut}
+                        label="Logout"
+                        onClick={signOut}
+                    />
                 </nav>
 
                 <div className="mt-auto space-y-2 pt-8">
-                    <button
-                        onClick={signOut}
-                        className="flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-300 w-full text-red-500 hover:bg-red-50 hover:text-red-600 group"
-                    >
-                        <LogOut className="w-5 h-5 transition-transform group-hover:-translate-x-1" />
-                        <span className="font-medium">Logout</span>
-                    </button>
-
                     {profile && (
                         <div className="pt-4 border-t border-zinc-100 mt-4 flex items-center gap-3 px-2">
                             {profileBadge}
@@ -330,7 +346,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                                         "relative flex items-center justify-center w-9 h-9 rounded-xl border transition-colors active:scale-95",
                                         notifOpen
                                             ? "bg-black text-white border-black"
-                                            : "bg-white text-zinc-600 border-zinc-200 hover:border-zinc-400"
+                                            : "bg-zinc-100 text-zinc-500 border-zinc-200 hover:border-zinc-400 hover:text-zinc-700"
                                     )}
                                 >
                                     <Bell className="w-4 h-4" />
@@ -483,30 +499,40 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                             </div>
                         )}
 
-                        {/* Mobile menu button */}
+                        {/* Mobile nav menu button */}
                         <button
                             onClick={() => setMoreOpen(true)}
                             aria-haspopup="dialog"
-                            aria-label="Menu"
+                            aria-label="Navigation"
                             className={cn(
                                 "lg:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors active:scale-95",
                                 moreActive ? "bg-black text-white border-black" : "bg-white text-zinc-700 border-zinc-200 hover:border-zinc-400"
                             )}
                         >
                             <Menu className="w-4 h-4" />
-                            <span>Menu</span>
+                            <span>Nav</span>
                         </button>
 
-                        {/* Desktop reset button */}
+                        {/* Reset button — owner desktop only */}
                         {isOwner && (
                             <button
                                 onClick={openReset}
-                                className="hidden lg:flex items-center gap-2 px-5 py-2.5 bg-white text-red-600 border border-red-200 rounded-full hover:bg-red-50 transition-all duration-300 font-medium active:scale-95 text-sm"
+                                className="hidden lg:flex items-center gap-2 px-4 py-2 bg-white text-red-500 border border-red-200 rounded-xl hover:bg-red-50 transition-all font-bold text-xs active:scale-95"
                             >
-                                <RotateCcw className="w-4 h-4" />
-                                <span>Reset</span>
+                                <RotateCcw className="w-3.5 h-3.5" />
+                                Reset
                             </button>
                         )}
+
+                        {/* Logout — desktop header */}
+                        <button
+                            onClick={signOut}
+                            aria-label="Logout"
+                            title="Logout"
+                            className="hidden lg:flex items-center justify-center w-9 h-9 rounded-xl border border-zinc-200 bg-white text-red-400 hover:border-red-300 hover:text-red-600 hover:bg-red-50 transition-colors active:scale-95"
+                        >
+                            <LogOut className="w-4 h-4" />
+                        </button>
                     </div>
                 </header>
 
@@ -578,65 +604,141 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                 </div>
             )}
 
-            {/* Mobile "More" popover */}
+            {/* Mobile menu — full-page slide-in */}
             <AnimatePresence>
                 {moreOpen && (
-                    <div className="lg:hidden fixed inset-0 z-[60]">
+                    <motion.div
+                        role="dialog"
+                        aria-label="Menu"
+                        className="lg:hidden fixed inset-0 z-[60] bg-white flex flex-col"
+                        initial={{ x: '100%' }}
+                        animate={{ x: 0 }}
+                        exit={{ x: '100%' }}
+                        transition={{ type: 'spring', damping: 30, stiffness: 320 }}
+                    >
+                        {/* Page header */}
+                        <div className="flex items-center gap-3 px-5 py-4 border-b border-zinc-100 pt-[calc(1rem+env(safe-area-inset-top))]">
+                            <button
+                                onClick={() => setMoreOpen(false)}
+                                className="flex items-center justify-center w-9 h-9 rounded-xl border border-zinc-200 text-zinc-600 hover:text-black active:scale-95 transition-all"
+                            >
+                                <ChevronLeft className="w-5 h-5" />
+                            </button>
+                            <h2 className="text-sm font-black uppercase tracking-tight text-black">Menu</h2>
+                        </div>
+
+                        {/* Profile */}
+                        {profile && (
+                            <div className="flex items-center gap-3 px-5 py-4 border-b border-zinc-100">
+                                {profileBadge}
+                            </div>
+                        )}
+
+                        {/* Nav items */}
+                        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1.5">
+                            {moreItems.map(({ icon: Icon, label }) => {
+                                const active = activeTab === label;
+                                return (
+                                    <button
+                                        key={label}
+                                        onClick={() => { setActiveTab(label); setMoreOpen(false); }}
+                                        aria-current={active ? 'page' : undefined}
+                                        className={cn(
+                                            "flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl text-left transition-all active:scale-[0.98]",
+                                            active ? "bg-black text-white" : "bg-zinc-50 text-black hover:bg-zinc-100"
+                                        )}
+                                    >
+                                        <Icon className="w-5 h-5 shrink-0" />
+                                        <span className="text-sm font-black uppercase tracking-tight">{label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* Footer actions */}
+                        <div className="px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 border-t border-zinc-100 space-y-2">
+                            {isOwner && (
+                                <button
+                                    onClick={openReset}
+                                    className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl bg-red-50 text-red-600 hover:bg-red-100 transition-all active:scale-[0.98]"
+                                >
+                                    <RotateCcw className="w-5 h-5 shrink-0" />
+                                    <span className="text-sm font-black uppercase tracking-tight">Reset Data</span>
+                                </button>
+                            )}
+                            <button
+                                onClick={signOut}
+                                className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl bg-zinc-50 text-red-500 hover:bg-red-50 transition-all active:scale-[0.98]"
+                            >
+                                <LogOut className="w-5 h-5 shrink-0" />
+                                <span className="text-sm font-black uppercase tracking-tight">Logout</span>
+                            </button>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Terms & Policies modal */}
+            <AnimatePresence>
+                {showTerms && (
+                    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
                         <motion.div
-                            className="absolute inset-0 bg-black/30"
+                            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            onClick={() => setMoreOpen(false)}
+                            onClick={() => setShowTerms(false)}
                         />
                         <motion.div
-                            role="dialog"
-                            aria-label="More"
-                            className="absolute right-3 top-[calc(3.5rem+env(safe-area-inset-top)+0.5rem)] w-[min(20rem,calc(100vw-1.5rem))] origin-top-right bg-white rounded-3xl p-4 shadow-2xl border border-zinc-100 max-h-[calc(100dvh-5rem-env(safe-area-inset-top))] overflow-y-auto"
-                            initial={{ opacity: 0, scale: 0.92, y: -8 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.92, y: -8 }}
-                            transition={{ type: 'spring', damping: 28, stiffness: 380 }}
+                            className="relative w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[90dvh]"
+                            initial={{ opacity: 0, y: 40 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 40 }}
+                            transition={{ type: 'spring', damping: 30, stiffness: 320 }}
                         >
-                            {profile && <div className="flex items-center gap-3 px-1 mb-4">{profileBadge}</div>}
-
-                            <div className="grid grid-cols-1 gap-2">
-                                {moreItems.map(({ icon: Icon, label }) => {
-                                    const active = activeTab === label;
-                                    return (
-                                        <button
-                                            key={label}
-                                            onClick={() => setActiveTab(label)}
-                                            aria-current={active ? 'page' : undefined}
-                                            className={cn(
-                                                "flex items-center gap-3 px-4 min-h-14 rounded-2xl text-left transition-all active:scale-[0.97]",
-                                                active ? "bg-black text-white" : "bg-zinc-50 text-black"
-                                            )}
-                                        >
-                                            <Icon className="w-5 h-5 shrink-0" />
-                                            <span className="text-xs font-black uppercase tracking-tight leading-tight">{label}</span>
-                                        </button>
-                                    );
-                                })}
+                            {/* Header */}
+                            <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100 shrink-0">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 rounded-xl bg-zinc-100 flex items-center justify-center">
+                                        <Shield className="w-4 h-4 text-zinc-700" />
+                                    </div>
+                                    <h2 className="text-sm font-black uppercase tracking-tight text-black">Terms & Policies</h2>
+                                </div>
+                                <button
+                                    onClick={() => setShowTerms(false)}
+                                    className="w-8 h-8 rounded-xl border border-zinc-200 flex items-center justify-center text-zinc-500 hover:text-black active:scale-95 transition-all"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
                             </div>
 
-                            <div className="mt-4 pt-4 border-t border-zinc-100 grid gap-2">
-                                {isOwner && (
-                                    <button
-                                        onClick={openReset}
-                                        className="flex items-center gap-3 px-4 min-h-12 rounded-2xl text-red-600 active:bg-red-50"
-                                    >
-                                        <RotateCcw className="w-5 h-5" />
-                                        <span className="text-sm font-bold">Reset data</span>
-                                    </button>
-                                )}
-                                <button
-                                    onClick={signOut}
-                                    className="flex items-center gap-3 px-4 min-h-12 rounded-2xl text-red-500 active:bg-red-50"
-                                >
-                                    <LogOut className="w-5 h-5" />
-                                    <span className="text-sm font-bold">Logout</span>
-                                </button>
+                            {/* Content */}
+                            <div className="overflow-y-auto px-6 py-5 space-y-5 text-sm text-zinc-700">
+                                <section className="space-y-2">
+                                    <h3 className="text-xs font-black uppercase tracking-widest text-black">1. Confidentiality</h3>
+                                    <p className="text-xs leading-relaxed text-zinc-600">All client information, deal values, and business data accessed through this system are strictly confidential. Sharing or disclosing any data to unauthorized parties is grounds for immediate termination.</p>
+                                </section>
+                                <section className="space-y-2">
+                                    <h3 className="text-xs font-black uppercase tracking-widest text-black">2. Data Accuracy</h3>
+                                    <p className="text-xs leading-relaxed text-zinc-600">All employees are responsible for entering accurate and truthful information. Falsification of records, deal values, or payment statuses is a serious violation.</p>
+                                </section>
+                                <section className="space-y-2">
+                                    <h3 className="text-xs font-black uppercase tracking-widest text-black">3. System Use</h3>
+                                    <p className="text-xs leading-relaxed text-zinc-600">This system is for official WebNegosyo business use only. Unauthorized access attempts, data scraping, or misuse of system features is prohibited.</p>
+                                </section>
+                                <section className="space-y-2">
+                                    <h3 className="text-xs font-black uppercase tracking-widest text-black">4. Commission & Payments</h3>
+                                    <p className="text-xs leading-relaxed text-zinc-600">Commission is computed based on approved deal values and payment status. Disputes on commission must be raised within 7 days of the payment record.</p>
+                                </section>
+                                <section className="space-y-2">
+                                    <h3 className="text-xs font-black uppercase tracking-widest text-black">5. Account Security</h3>
+                                    <p className="text-xs leading-relaxed text-zinc-600">Keep your login credentials private. You are responsible for all actions performed under your account. Report any unauthorized access immediately.</p>
+                                </section>
+                                <section className="space-y-2">
+                                    <h3 className="text-xs font-black uppercase tracking-widest text-black">6. Amendments</h3>
+                                    <p className="text-xs leading-relaxed text-zinc-600">WebNegosyo reserves the right to update these terms at any time. Continued use of this system constitutes acceptance of the latest version.</p>
+                                </section>
+                                <p className="text-[10px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">WebNegosyo Management Suite · All rights reserved</p>
                             </div>
                         </motion.div>
                     </div>
@@ -667,6 +769,9 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                     })}
                 </div>
             </nav>
+
+            {/* Group Chat — visible to everyone */}
+            <GroupChat />
         </div>
     );
 };
