@@ -1346,8 +1346,7 @@ export const EmployeeDashboard: React.FC = () => {
                                     ) : (
                                         /* MOBILE SPREADSHEET VIEW: Scrollable table with sticky client name */
                                         <div className="bg-white border border-slate-300 rounded-xl overflow-hidden shadow-xs">
-                                            <div className="p-2 bg-slate-100 border-b border-slate-200 flex items-center justify-between text-xs font-bold text-slate-600">
-                                                <span>Swipe horizontally to view all columns 👉</span>
+                                            <div className="p-2 bg-slate-100 border-b border-slate-200 flex items-center justify-end text-xs font-bold text-slate-600">
                                                 <span className="text-[10px] text-slate-500 font-medium">({filteredLeads.length} rows)</span>
                                             </div>
                                             <div className="overflow-x-auto pb-2">
@@ -2851,325 +2850,232 @@ export const EmployeeDashboard: React.FC = () => {
 
                 {/* UNIVERSAL EDIT CLIENT DEAL MODAL (MOBILE & PC) */}
                 {showEditModal && editingId && (
-                    <div className="fixed inset-0 z-[65] flex items-center justify-center p-3 sm:p-4">
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className="absolute inset-0 bg-black/80 backdrop-blur-md"
-                            onClick={() => {
-                                setEditingId(null);
-                                setShowEditModal(false);
-                            }}
-                        />
-                        <motion.div
-                            initial={{ scale: 0.95, opacity: 0, y: 20 }}
-                            animate={{ scale: 1, opacity: 1, y: 0 }}
-                            exit={{ scale: 0.95, opacity: 0, y: 20 }}
-                            className="relative w-full max-w-xl bg-white rounded-[2rem] shadow-2xl overflow-hidden z-10"
+                    <motion.div
+                        role="dialog"
+                        aria-label="Edit Client Deal"
+                        className="fixed inset-0 z-[65] bg-white flex flex-col"
+                        initial={{ x: '100%' }}
+                        animate={{ x: 0 }}
+                        exit={{ x: '100%' }}
+                        transition={{ type: 'spring', damping: 30, stiffness: 320 }}
+                    >
+                        {/* Header */}
+                        <div
+                            className="flex items-center gap-3 px-4 shrink-0 border-b border-zinc-100 bg-white"
+                            style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))', paddingBottom: '0.75rem' }}
                         >
-                            <div className="p-4 sm:p-6 border-b border-zinc-100 flex items-center justify-between">
-                                <div>
-                                    <div className="flex items-center gap-2">
-                                        <h2 className="text-base sm:text-xl font-black tracking-tighter uppercase italic text-black">
-                                            Edit Client Deal
-                                        </h2>
-                                        <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-zinc-100 text-zinc-700">
-                                            Live Sync
-                                        </span>
-                                    </div>
-                                    <p className="text-[9px] sm:text-[10px] text-zinc-400 font-bold uppercase tracking-[0.2em] mt-0.5">
-                                        Changes will automatically update in Owner's Master List
-                                    </p>
-                                </div>
-                                <button
-                                    type="button"
-                                    title="Close"
-                                    onClick={() => {
-                                        setEditingId(null);
-                                        setShowEditModal(false);
-                                    }}
-                                    className="p-2 sm:p-2.5 hover:bg-zinc-100 rounded-xl transition-colors cursor-pointer"
-                                >
-                                    <X className="w-5 h-5 text-zinc-400" />
-                                </button>
-                            </div>
-
-                            <form
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    if (editingId) saveEdit(editingId);
-                                }}
-                                className="p-4 sm:p-6 space-y-4 max-h-[75vh] overflow-y-auto custom-scrollbar text-xs"
+                            <button
+                                type="button"
+                                onClick={() => { setEditingId(null); setShowEditModal(false); }}
+                                className="w-9 h-9 rounded-xl border border-zinc-200 flex items-center justify-center text-zinc-600 hover:text-black active:scale-95 transition-all shrink-0"
                             >
-                                {/* Month & Date */}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block">Month</label>
-                                        <select
-                                            className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl font-bold text-xs outline-none focus:border-black transition-all"
-                                            value={editForm.month}
-                                            onChange={(e) => setEditForm({ ...editForm, month: e.target.value })}
-                                        >
-                                            {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(m => (
-                                                <option key={m} value={m}>{m}</option>
-                                            ))}
-                                        </select>
-                                    </div>
+                                <ChevronLeft className="w-5 h-5" />
+                            </button>
+                            <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                    <h2 className="text-sm font-black tracking-tighter uppercase italic text-black truncate">Edit Client Deal</h2>
+                                    <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-zinc-100 text-zinc-700 shrink-0">Live Sync</span>
+                                </div>
+                                <p className="text-[9px] text-zinc-400 font-bold uppercase tracking-[0.15em] truncate">Auto-updates Owner's Master List</p>
+                            </div>
+                        </div>
 
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block">Client Name *</label>
-                                        <input
-                                            type="text"
-                                            required
-                                            value={editForm.client_name}
-                                            onChange={(e) => setEditForm({ ...editForm, client_name: e.target.value })}
-                                            className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl font-bold text-xs outline-none focus:border-black transition-all"
-                                            placeholder="Client Name"
-                                        />
-                                    </div>
+                        {/* Scrollable form body */}
+                        <form
+                            onSubmit={(e) => { e.preventDefault(); if (editingId) saveEdit(editingId); }}
+                            className="flex-1 flex flex-col overflow-hidden"
+                        >
+                            <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
+
+                                {/* Month & Client Name */}
+                                <div className="space-y-1.5">
+                                    <label className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Month</label>
+                                    <select
+                                        className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl font-bold text-sm outline-none focus:border-black transition-all"
+                                        value={editForm.month}
+                                        onChange={(e) => setEditForm({ ...editForm, month: e.target.value })}
+                                    >
+                                        {['January','February','March','April','May','June','July','August','September','October','November','December'].map(m => (
+                                            <option key={m} value={m}>{m}</option>
+                                        ))}
+                                    </select>
                                 </div>
 
-                                {/* Package Price Input */}
                                 <div className="space-y-1.5">
-                                    <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block">
-                                        Package Price (₱)
-                                    </label>
+                                    <label className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Client Name *</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        value={editForm.client_name}
+                                        onChange={(e) => setEditForm({ ...editForm, client_name: e.target.value })}
+                                        className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl font-bold text-sm outline-none focus:border-black transition-all"
+                                        placeholder="Client Name"
+                                    />
+                                </div>
+
+                                {/* Package Price */}
+                                <div className="space-y-1.5">
+                                    <label className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Package Price (₱)</label>
                                     <div className="relative">
-                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-zinc-400">₱</span>
+                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-zinc-400 text-sm">₱</span>
                                         <input
                                             type="number"
                                             value={editForm.deal_value || ''}
                                             onChange={(e) => setEditForm({ ...editForm, deal_value: Number(e.target.value) || 0 })}
                                             placeholder="0"
-                                            className="w-full pl-7 pr-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl font-bold text-xs outline-none focus:border-black transition-all tabular-nums"
+                                            className="w-full pl-8 pr-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl font-bold text-sm outline-none focus:border-black transition-all tabular-nums"
                                         />
                                     </div>
                                 </div>
 
-                                {/* Payment Status Selector */}
-                                <div className="space-y-1.5">
-                                    <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block">
-                                        Payment Status
-                                    </label>
+                                {/* Payment Status */}
+                                <div className="space-y-2">
+                                    <label className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Payment Status</label>
                                     <div className="grid grid-cols-3 gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => setEditForm({ ...editForm, payment_status: 'Fully Paid' })}
-                                            className={cn(
-                                                "py-2 px-1 rounded-xl text-xs font-black uppercase tracking-wider border transition-all text-center",
-                                                editForm.payment_status === 'Fully Paid'
-                                                    ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
-                                                    : "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
-                                            )}
-                                        >
-                                            Fully Paid
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setEditForm({ ...editForm, payment_status: 'Downpayment Only' })}
-                                            className={cn(
-                                                "py-2 px-1 rounded-xl text-xs font-black uppercase tracking-wider border transition-all text-center",
-                                                editForm.payment_status === 'Downpayment Only'
-                                                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                                                    : "bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100"
-                                            )}
-                                        >
-                                            Downpayment
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setEditForm({ ...editForm, payment_status: 'Cancelled Project' })}
-                                            className={cn(
-                                                "py-2 px-1 rounded-xl text-xs font-black uppercase tracking-wider border transition-all text-center",
-                                                editForm.payment_status === 'Cancelled Project'
-                                                    ? "bg-rose-600 text-white border-rose-600 shadow-xs"
-                                                    : "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100"
-                                            )}
-                                        >
-                                            Cancelled
-                                        </button>
+                                        {[
+                                            { value: 'Fully Paid', label: 'Fully Paid', active: 'bg-emerald-600 text-white border-emerald-600', inactive: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+                                            { value: 'Downpayment Only', label: 'Downpayment', active: 'bg-blue-600 text-white border-blue-600', inactive: 'bg-blue-50 text-blue-800 border-blue-200' },
+                                            { value: 'Cancelled Project', label: 'Cancelled', active: 'bg-rose-600 text-white border-rose-600', inactive: 'bg-rose-50 text-rose-800 border-rose-200' },
+                                        ].map(opt => (
+                                            <button
+                                                key={opt.value}
+                                                type="button"
+                                                onClick={() => setEditForm({ ...editForm, payment_status: opt.value as any })}
+                                                className={cn("py-3 px-1 rounded-2xl text-xs font-black uppercase tracking-wide border transition-all text-center",
+                                                    editForm.payment_status === opt.value ? opt.active : opt.inactive)}
+                                            >
+                                                {opt.label}
+                                            </button>
+                                        ))}
                                     </div>
                                 </div>
 
-                                {/* Downpayment & Date */}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-zinc-50 rounded-xl border border-zinc-100">
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest block">Downpayment (₱)</label>
-                                        <input
-                                            type="number"
-                                            value={editForm.down_payment || ''}
-                                            onChange={(e) => setEditForm({ ...editForm, down_payment: Number(e.target.value) || 0 })}
-                                            className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-lg font-bold text-xs outline-none focus:border-black"
-                                            placeholder="0"
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest block">Downpayment Date</label>
-                                        <input
-                                            type="date"
-                                            value={editForm.down_payment_date || ''}
-                                            onChange={(e) => setEditForm({ ...editForm, down_payment_date: e.target.value })}
-                                            className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-lg font-bold text-xs outline-none focus:border-black"
-                                        />
+                                {/* Downpayment */}
+                                <div className="bg-zinc-50 rounded-2xl border border-zinc-200 p-4 space-y-3">
+                                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Downpayment</p>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Amount (₱)</label>
+                                            <input type="number" value={editForm.down_payment || ''} onChange={(e) => setEditForm({ ...editForm, down_payment: Number(e.target.value) || 0 })}
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black" placeholder="0" />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Date</label>
+                                            <input type="date" value={editForm.down_payment_date || ''} onChange={(e) => setEditForm({ ...editForm, down_payment_date: e.target.value })}
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black" />
+                                        </div>
                                     </div>
                                 </div>
 
-                                {/* Full Payment & Date */}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-zinc-50 rounded-xl border border-zinc-100">
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest block">Full Payment (₱)</label>
-                                        <input
-                                            type="number"
-                                            value={editForm.full_payment || ''}
-                                            onChange={(e) => setEditForm({ ...editForm, full_payment: Number(e.target.value) || 0 })}
-                                            className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-lg font-bold text-xs outline-none focus:border-black"
-                                            placeholder="0"
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest block">Full Payment Date</label>
-                                        <input
-                                            type="date"
-                                            value={editForm.full_payment_date || ''}
-                                            onChange={(e) => setEditForm({ ...editForm, full_payment_date: e.target.value })}
-                                            className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-lg font-bold text-xs outline-none focus:border-black"
-                                        />
+                                {/* Full Payment */}
+                                <div className="bg-zinc-50 rounded-2xl border border-zinc-200 p-4 space-y-3">
+                                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Full Payment</p>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Amount (₱)</label>
+                                            <input type="number" value={editForm.full_payment || ''} onChange={(e) => setEditForm({ ...editForm, full_payment: Number(e.target.value) || 0 })}
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black" placeholder="0" />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Date</label>
+                                            <input type="date" value={editForm.full_payment_date || ''} onChange={(e) => setEditForm({ ...editForm, full_payment_date: e.target.value })}
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black" />
+                                        </div>
                                     </div>
                                 </div>
 
-                                {/* Paid Balance & Date */}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-zinc-50 rounded-xl border border-zinc-100">
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest block">Paid Balance (₱)</label>
-                                        <input
-                                            type="number"
-                                            value={editForm.paid_balance || ''}
-                                            onChange={(e) => setEditForm({ ...editForm, paid_balance: Number(e.target.value) || 0 })}
-                                            className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-lg font-bold text-xs outline-none focus:border-black"
-                                            placeholder="0"
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest block">Paid Balance Date</label>
-                                        <input
-                                            type="date"
-                                            value={editForm.paid_balance_date || ''}
-                                            onChange={(e) => setEditForm({ ...editForm, paid_balance_date: e.target.value })}
-                                            className="w-full px-3 py-2 bg-white border border-zinc-200 rounded-lg font-bold text-xs outline-none focus:border-black"
-                                        />
+                                {/* Paid Balance */}
+                                <div className="bg-zinc-50 rounded-2xl border border-zinc-200 p-4 space-y-3">
+                                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Paid Balance</p>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Amount (₱)</label>
+                                            <input type="number" value={editForm.paid_balance || ''} onChange={(e) => setEditForm({ ...editForm, paid_balance: Number(e.target.value) || 0 })}
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black" placeholder="0" />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Date</label>
+                                            <input type="date" value={editForm.paid_balance_date || ''} onChange={(e) => setEditForm({ ...editForm, paid_balance_date: e.target.value })}
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black" />
+                                        </div>
                                     </div>
                                 </div>
 
-                                {/* Tip & Commission Rate */}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block">Client Tip (₱)</label>
-                                        <input
-                                            type="number"
-                                            value={editForm.tip || ''}
-                                            onChange={(e) => setEditForm({ ...editForm, tip: Number(e.target.value) || 0 })}
-                                            className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl font-bold text-xs outline-none focus:border-black"
-                                            placeholder="0"
-                                        />
+                                {/* Tip & Commission */}
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-1.5">
+                                        <label className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Client Tip (₱)</label>
+                                        <input type="number" value={editForm.tip || ''} onChange={(e) => setEditForm({ ...editForm, tip: Number(e.target.value) || 0 })}
+                                            className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl font-bold text-sm outline-none focus:border-black" placeholder="0" />
                                     </div>
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block">Commission Rate (%)</label>
-                                        <input
-                                            type="number"
-                                            value={editForm.commission_rate || ''}
-                                            onChange={(e) => setEditForm({ ...editForm, commission_rate: Number(e.target.value) || 0 })}
-                                            className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl font-bold text-xs outline-none focus:border-black"
-                                            placeholder="10"
-                                        />
+                                    <div className="space-y-1.5">
+                                        <label className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Commission (%)</label>
+                                        <input type="number" value={editForm.commission_rate || ''} onChange={(e) => setEditForm({ ...editForm, commission_rate: Number(e.target.value) || 0 })}
+                                            className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl font-bold text-sm outline-none focus:border-black" placeholder="10" />
                                     </div>
                                 </div>
 
                                 {/* Proof of Payment Image */}
-                                <div className="space-y-1.5 pt-1">
-                                    <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block">
-                                        Receipt / Proof of Payment Image
-                                    </label>
-                                    <div className="flex items-center gap-3 p-3 bg-zinc-50 border border-zinc-200 rounded-xl">
+                                <div className="space-y-2">
+                                    <label className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Receipt / Proof of Payment Image</label>
+                                    <div className="flex items-center gap-3 p-4 bg-zinc-50 border border-zinc-200 rounded-2xl">
                                         {(editForm.proof_image_url || proofFile) && (
-                                            <div className="w-12 h-12 rounded-lg overflow-hidden border border-zinc-300 shrink-0 bg-white relative group">
+                                            <div className="w-14 h-14 rounded-xl overflow-hidden border border-zinc-300 shrink-0 bg-white relative group">
                                                 <img
                                                     src={proofFile ? URL.createObjectURL(proofFile) : editForm.proof_image_url}
                                                     alt="Receipt Preview"
                                                     className="w-full h-full object-cover"
                                                 />
-                                                {/* Delete button overlay */}
                                                 {!proofFile && editForm.proof_image_url && (
-                                                    <button
-                                                        type="button"
-                                                        title="Remove proof image"
-                                                        onClick={() => {
-                                                            void deleteStorageFileByUrl(editForm.proof_image_url);
-                                                            setEditForm(f => ({ ...f, proof_image_url: '' }));
-                                                            setProofFile(null);
-                                                        }}
-                                                        className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg"
-                                                    >
+                                                    <button type="button" title="Remove"
+                                                        onClick={() => { void deleteStorageFileByUrl(editForm.proof_image_url); setEditForm(f => ({ ...f, proof_image_url: '' })); setProofFile(null); }}
+                                                        className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl">
                                                         <Trash2 className="w-4 h-4 text-white" />
                                                     </button>
                                                 )}
-                                                {/* Clear selected file */}
                                                 {proofFile && (
-                                                    <button
-                                                        type="button"
-                                                        title="Cancel selected file"
-                                                        onClick={() => setProofFile(null)}
-                                                        className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg"
-                                                    >
+                                                    <button type="button" title="Cancel" onClick={() => setProofFile(null)}
+                                                        className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl">
                                                         <X className="w-4 h-4 text-white" />
                                                     </button>
                                                 )}
                                             </div>
                                         )}
                                         <div className="flex-1 min-w-0">
-                                            <input
-                                                type="file"
-                                                accept="image/*"
-                                                onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                                                className="text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[10px] file:font-black file:uppercase file:bg-black file:text-white hover:file:bg-zinc-800 cursor-pointer"
-                                            />
-                                            <p className="text-[9px] text-zinc-400 mt-1">
-                                                {editForm.proof_image_url && !proofFile
-                                                    ? 'Hover the image and click 🗑 to remove, or select a new file to replace.'
-                                                    : 'Select an image to upload as proof of payment.'}
+                                            <input type="file" accept="image/*" onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                                                className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:font-black file:uppercase file:bg-black file:text-white hover:file:bg-zinc-800 cursor-pointer w-full" />
+                                            <p className="text-[9px] text-zinc-400 mt-1.5">
+                                                {editForm.proof_image_url && !proofFile ? 'Hover image → 🗑 to remove, or select to replace.' : 'Select an image as proof of payment.'}
                                             </p>
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Action Buttons */}
-                                <div className="flex gap-2.5 pt-3 border-t border-zinc-100">
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setEditingId(null);
-                                            setShowEditModal(false);
-                                        }}
-                                        className="flex-1 py-3 border border-zinc-200 hover:border-black rounded-xl font-black text-zinc-700 hover:text-black uppercase tracking-wider text-xs transition-all cursor-pointer active:scale-95"
-                                    >
-                                        Cancel
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        disabled={isSaving}
-                                        className="flex-[2] py-3 bg-black hover:bg-zinc-800 text-white rounded-xl font-black uppercase tracking-wider text-xs transition-all shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
-                                    >
-                                        {isSaving ? (
-                                            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                        ) : (
-                                            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                                        )}
-                                        <span>{isSaving ? 'Saving Changes...' : 'Save & Sync Changes'}</span>
-                                    </button>
-                                </div>
-                            </form>
-                        </motion.div>
-                    </div>
+                            </div>
+
+                            {/* Sticky footer buttons */}
+                            <div className="shrink-0 px-4 py-3 border-t border-zinc-100 bg-white flex gap-3"
+                                style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => { setEditingId(null); setShowEditModal(false); }}
+                                    className="flex-1 py-3.5 border border-zinc-200 hover:border-black rounded-2xl font-black text-zinc-700 hover:text-black uppercase tracking-wider text-xs transition-all cursor-pointer active:scale-95"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={isSaving}
+                                    className="flex-[2] py-3.5 bg-black hover:bg-zinc-800 text-white rounded-2xl font-black uppercase tracking-wider text-xs transition-all shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                                >
+                                    {isSaving
+                                        ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                        : <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
+                                    <span>{isSaving ? 'Saving...' : 'Save & Sync Changes'}</span>
+                                </button>
+                            </div>
+                        </form>
+                    </motion.div>
                 )}
             </AnimatePresence>
 
