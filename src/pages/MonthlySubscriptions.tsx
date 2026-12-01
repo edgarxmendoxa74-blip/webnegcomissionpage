@@ -21,6 +21,8 @@ import {
   Copy,
   Check,
   RefreshCw,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -50,6 +52,7 @@ export interface SmartMenuSubscription {
 }
 
 type StatusFilter = 'all' | 'due' | 'paid' | 'upcoming';
+type ViewMode = 'grid' | 'sheet';
 
 const PAYMENT_METHODS = ['GCash', 'Maya', 'BDO', 'BPI', 'Bank Transfer', 'Cash'];
 
@@ -163,6 +166,7 @@ export const MonthlySubscriptions: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
   // Add / Edit Modal
   const [showFormModal, setShowFormModal] = useState(false);
@@ -593,17 +597,47 @@ export const MonthlySubscriptions: React.FC = () => {
         </div>
       </div>
 
-      {/* Search & Filter */}
-      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search client, business, email, phone, package, ref#..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold text-black placeholder-zinc-400 focus:outline-none focus:border-black"
-          />
+      {/* Search, Filter & Grid/Sheet Toggle */}
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search client, business, email, phone, package, ref#..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold text-black placeholder-zinc-400 focus:outline-none focus:border-black"
+            />
+          </div>
+
+          {/* Grid / Sheet toggle */}
+          <div className="flex items-center rounded-xl border border-zinc-200 bg-white overflow-hidden shrink-0 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              className={`flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold transition-all cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-black text-white'
+                  : 'bg-white text-zinc-500 hover:bg-zinc-50 hover:text-black'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              Grid
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('sheet')}
+              className={`flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold transition-all cursor-pointer ${
+                viewMode === 'sheet'
+                  ? 'bg-black text-white'
+                  : 'bg-white text-zinc-500 hover:bg-zinc-50 hover:text-black'
+              }`}
+            >
+              <List className="w-3.5 h-3.5" />
+              Sheet
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -629,7 +663,7 @@ export const MonthlySubscriptions: React.FC = () => {
         </div>
       </div>
 
-      {/* Client Cards List */}
+      {/* Client Grid / Sheet View */}
       {loading && subs.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-zinc-200">
           <RefreshCw className="w-6 h-6 animate-spin text-zinc-400 mx-auto mb-2" />
@@ -647,7 +681,7 @@ export const MonthlySubscriptions: React.FC = () => {
             </p>
           </div>
         </div>
-      ) : (
+      ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {filteredSubs.map((sub) => {
             const isPaid = sub.payment_status === 'paid';
@@ -850,6 +884,161 @@ export const MonthlySubscriptions: React.FC = () => {
               </motion.div>
             );
           })}
+        </div>
+      ) : (
+        /* ── SHEET VIEW ── */
+        <div className="bg-white rounded-2xl border border-zinc-200 overflow-hidden shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[1040px]">
+              <thead>
+                <tr className="bg-zinc-50 border-b border-zinc-200">
+                  <th className="px-4 py-3 text-left text-[10px] font-black uppercase tracking-wider text-zinc-500">Business / Client</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-black uppercase tracking-wider text-zinc-500">Contact</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-black uppercase tracking-wider text-zinc-500">Package</th>
+                  <th className="px-4 py-3 text-right text-[10px] font-black uppercase tracking-wider text-zinc-500">Pkg Price</th>
+                  <th className="px-4 py-3 text-right text-[10px] font-black uppercase tracking-wider text-zinc-500">Monthly</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-black uppercase tracking-wider text-zinc-500">Dates</th>
+                  <th className="px-4 py-3 text-center text-[10px] font-black uppercase tracking-wider text-zinc-500">Status / Payment</th>
+                  <th className="px-4 py-3 text-center text-[10px] font-black uppercase tracking-wider text-zinc-500">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredSubs.map((sub) => {
+                  const isPaid = sub.payment_status === 'paid';
+                  const isDue = isDueOrOverdue(sub);
+                  const diffDays = getDiffDays(sub.due_date, todayIso);
+                  const telHref = getTelHref(sub.phone_number);
+
+                  const rowBg = isPaid
+                    ? 'bg-emerald-50/80 hover:bg-emerald-100/70'
+                    : isDue
+                    ? 'bg-red-50/85 hover:bg-red-100/70'
+                    : 'hover:bg-zinc-50';
+
+                  return (
+                    <tr
+                      key={sub.id}
+                      className={`border-b border-zinc-100 transition-colors ${rowBg}`}
+                    >
+                      <td className="px-4 py-3">
+                        <p className="font-black text-black text-xs leading-tight">{sub.business_name}</p>
+                        <p className="text-[11px] font-semibold text-zinc-600 mt-0.5">{sub.client_name}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="text-xs text-zinc-700 font-medium truncate max-w-[180px]">{sub.email}</p>
+                        {telHref ? (
+                          <a href={telHref} className="text-[11px] font-bold text-zinc-600 hover:underline">
+                            {sub.phone_number}
+                          </a>
+                        ) : (
+                          <p className="text-[11px] text-zinc-500">{sub.phone_number}</p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-xs font-bold text-black">{sub.package_name}</td>
+                      <td className="px-4 py-3 text-right text-xs font-bold text-zinc-700 whitespace-nowrap">
+                        {peso(sub.package_price)}
+                      </td>
+                      <td className="px-4 py-3 text-right text-xs font-black text-[#E8191A] whitespace-nowrap">
+                        {peso(sub.monthly_price)}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <p className="text-[10px] font-bold text-zinc-500">
+                          Start: {formatReadableDate(sub.start_date)}
+                        </p>
+                        <p
+                          className={`text-xs font-black mt-0.5 ${
+                            isPaid ? 'text-emerald-700' : isDue ? 'text-red-600' : 'text-black'
+                          }`}
+                        >
+                          Due: {formatReadableDate(sub.due_date)}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        {isPaid ? (
+                          <div className="inline-flex flex-col items-center gap-0.5">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase tracking-wider">
+                              <CheckCircle2 className="w-3 h-3" />
+                              Fully Paid
+                            </span>
+                            <span className="text-[10px] font-bold text-emerald-900">
+                              {sub.payment_method} · #{sub.reference_number}
+                            </span>
+                          </div>
+                        ) : isDue ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-600 text-white text-[10px] font-black uppercase tracking-wider">
+                            <AlertCircle className="w-3 h-3" />
+                            {diffDays === 0 ? 'Due Today' : `Overdue ${Math.abs(diffDays)}d`}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black uppercase tracking-wider">
+                            <Clock className="w-3 h-3" />
+                            Due in {diffDays}d
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
+                          <button
+                            type="button"
+                            disabled={notifyingId === sub.id}
+                            onClick={() => handleSendInvoiceEmail(sub)}
+                            title="Send Email Invoice"
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider cursor-pointer ${
+                              isDue
+                                ? 'bg-red-600 hover:bg-red-700 text-white'
+                                : 'bg-zinc-900 hover:bg-black text-white'
+                            }`}
+                          >
+                            <Mail className="w-3 h-3" />
+                            Email
+                          </button>
+
+                          {!isPaid ? (
+                            <button
+                              type="button"
+                              onClick={() => openConfirmPayModal(sub)}
+                              title="Confirm Payment"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black uppercase tracking-wider cursor-pointer"
+                            >
+                              <CreditCard className="w-3 h-3" />
+                              Pay
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleRenewNextMonth(sub)}
+                              title="Advance to Next Month"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-emerald-400 hover:bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-wider cursor-pointer"
+                            >
+                              <RotateCw className="w-3 h-3" />
+                              Next
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(sub)}
+                            className="p-1.5 rounded-lg bg-white border border-zinc-200 hover:bg-zinc-100 text-zinc-600 cursor-pointer"
+                            title="Edit"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(sub)}
+                            className="p-1.5 rounded-lg bg-white border border-zinc-200 hover:bg-red-50 hover:border-red-200 text-red-500 cursor-pointer"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
