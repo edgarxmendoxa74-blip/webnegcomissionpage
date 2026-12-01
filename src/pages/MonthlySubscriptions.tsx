@@ -51,14 +51,6 @@ export interface SmartMenuSubscription {
 
 type StatusFilter = 'all' | 'due' | 'paid' | 'upcoming';
 
-const PACKAGE_PRESETS = [
-  'Smart Value Bundle',
-  'Starter Plan',
-  'Standard Plan',
-  'Pro Plan',
-  'Enterprise',
-];
-
 const PAYMENT_METHODS = ['GCash', 'Maya', 'BDO', 'BPI', 'Bank Transfer', 'Cash'];
 
 const SETUP_SQL = `CREATE TABLE IF NOT EXISTS public.smartmenu_subscriptions (
@@ -182,9 +174,9 @@ export const MonthlySubscriptions: React.FC = () => {
   const [businessName, setBusinessName] = useState('');
   const [email, setEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [packageName, setPackageName] = useState('Smart Value Bundle');
-  const [packagePrice, setPackagePrice] = useState('5499');
-  const [monthlyPrice, setMonthlyPrice] = useState('999');
+  const [packageName, setPackageName] = useState('');
+  const [packagePrice, setPackagePrice] = useState('');
+  const [monthlyPrice, setMonthlyPrice] = useState('');
   const [startDate, setStartDate] = useState(todayIso);
   const [dueDate, setDueDate] = useState(() => addOneMonthISO(todayIso));
   const [notes, setNotes] = useState('');
@@ -289,9 +281,9 @@ export const MonthlySubscriptions: React.FC = () => {
     setBusinessName('');
     setEmail('');
     setPhoneNumber('');
-    setPackageName('Smart Value Bundle');
-    setPackagePrice('5499');
-    setMonthlyPrice('999');
+    setPackageName('');
+    setPackagePrice('');
+    setMonthlyPrice('');
     setStartDate(todayIso);
     setDueDate(addOneMonthISO(todayIso));
     setNotes('');
@@ -974,26 +966,10 @@ export const MonthlySubscriptions: React.FC = () => {
                         type="text"
                         value={packageName}
                         onChange={(e) => setPackageName(e.target.value)}
-                        placeholder="Smart Value Bundle"
+                        placeholder="Ilagay ang package na in-avail"
                         className={inputCls}
                         required
                       />
-                      <div className="flex flex-wrap gap-1.5 mt-2">
-                        {PACKAGE_PRESETS.map((preset) => (
-                          <button
-                            key={preset}
-                            type="button"
-                            onClick={() => setPackageName(preset)}
-                            className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-colors cursor-pointer ${
-                              packageName === preset
-                                ? 'bg-black text-white'
-                                : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
-                            }`}
-                          >
-                            {preset}
-                          </button>
-                        ))}
-                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
