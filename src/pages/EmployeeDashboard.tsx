@@ -759,20 +759,36 @@ export const EmployeeDashboard: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3 lg:gap-4">
-                        <div className="hidden sm:flex items-center gap-2 lg:gap-3 bg-zinc-50 rounded-xl lg:rounded-2xl px-3 lg:px-5 py-2 lg:py-2.5">
-                            <div className="w-7 h-7 lg:w-8 lg:h-8 rounded-lg lg:rounded-xl bg-black text-white flex items-center justify-center font-black text-[10px] lg:text-xs overflow-hidden">
+                    <div className="flex items-center gap-2 sm:gap-3 lg:gap-4">
+                        <button
+                            type="button"
+                            onClick={() => setActiveSection('profile')}
+                            title="My Profile"
+                            aria-current={activeSection === 'profile' ? 'page' : undefined}
+                            className={`flex items-center gap-2 lg:gap-3 rounded-xl lg:rounded-2xl p-1 sm:px-3 lg:px-5 sm:py-2 lg:py-2.5 transition-all cursor-pointer active:scale-95 ${
+                                activeSection === 'profile'
+                                    ? 'bg-ink text-white shadow-md ring-2 ring-ink/20'
+                                    : 'bg-zinc-50 hover:bg-zinc-100 text-black'
+                            }`}
+                        >
+                            <div className={`w-8 h-8 rounded-lg lg:rounded-xl flex items-center justify-center font-black text-[10px] lg:text-xs overflow-hidden shrink-0 ${
+                                activeSection === 'profile' ? 'bg-white text-black' : 'bg-black text-white'
+                            }`}>
                                 {profile?.photo_url ? (
                                     <img src={profile.photo_url} alt="" className="w-full h-full object-cover" />
                                 ) : (
                                     profile?.name?.charAt(0) || 'E'
                                 )}
                             </div>
-                            <div>
-                                <p className="text-[10px] lg:text-xs font-black text-black">{profile?.name || 'Employee'}</p>
-                                <p className="text-[7px] lg:text-[8px] font-bold text-zinc-400 uppercase tracking-widest">{profile?.role || 'Employee'}</p>
+                            <div className="hidden sm:block text-left">
+                                <p className={`text-[10px] lg:text-xs font-black ${activeSection === 'profile' ? 'text-white' : 'text-black'}`}>
+                                    {profile?.name || 'Employee'}
+                                </p>
+                                <p className={`text-[7px] lg:text-[8px] font-bold uppercase tracking-widest ${activeSection === 'profile' ? 'text-zinc-300' : 'text-zinc-400'}`}>
+                                    {profile?.role || 'Employee'}
+                                </p>
                             </div>
-                        </div>
+                        </button>
                         <button
                             onClick={() => setShowTerms(true)}
                             className="flex items-center gap-2 p-2 lg:px-4 lg:py-2.5 text-zinc-500 hover:text-ink hover:bg-zinc-100 rounded-lg lg:rounded-xl transition-all"
@@ -795,13 +811,12 @@ export const EmployeeDashboard: React.FC = () => {
             {/* Tab Switcher */}
             {/* Phone: bottom tab bar (same style as the owner side) */}
             <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-2xl border-t border-zinc-200 pb-safe" aria-label="Sections">
-                <div className="grid grid-cols-5 px-1 pt-1.5 pb-1.5">
+                <div className="grid grid-cols-4 px-1 pt-1.5 pb-1.5">
                     {([
-                        { id: 'deals', label: 'Deals', icon: Handshake },
+                        { id: 'deals', label: 'My Deals', icon: Handshake },
                         { id: 'subscriptions', label: 'Subs', icon: CalendarClock },
                         { id: 'analytics', label: 'Analytics', icon: BarChart3 },
                         { id: 'audit', label: 'Audit', icon: ClipboardList },
-                        { id: 'profile', label: 'Profile', icon: User },
                     ] as const).map(({ id, label, icon: Icon }) => {
                         const active = activeSection === id;
                         return (
@@ -811,7 +826,7 @@ export const EmployeeDashboard: React.FC = () => {
                                 aria-current={active ? 'page' : undefined}
                                 className={`flex flex-col items-center gap-1 py-1.5 min-w-0 transition-colors active:scale-95 ${active ? 'text-ink' : 'text-zinc-400'}`}
                             >
-                                <span className={`px-3.5 py-1 rounded-full transition-colors ${active ? 'bg-ink text-white' : ''}`}>
+                                <span className={`px-5 py-1 rounded-full transition-colors ${active ? 'bg-ink text-white' : ''}`}>
                                     <Icon className="w-5 h-5" />
                                 </span>
                                 <span className="text-[10px] font-extrabold tracking-tight truncate max-w-full px-0.5">{label}</span>
@@ -851,13 +866,6 @@ export const EmployeeDashboard: React.FC = () => {
                             }`}
                     >
                         Daily Audit
-                    </button>
-                    <button
-                        onClick={() => setActiveSection('profile')}
-                        className={`px-4 lg:px-8 py-2.5 lg:py-3 rounded-lg lg:rounded-xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${activeSection === 'profile' ? 'bg-ink text-white shadow-lg' : 'text-zinc-400 hover:text-black'
-                            }`}
-                    >
-                        Edit Profile
                     </button>
                 </div>
             </div>
