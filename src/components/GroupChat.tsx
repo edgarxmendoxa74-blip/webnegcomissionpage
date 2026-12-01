@@ -337,46 +337,45 @@ export const GroupChat: React.FC = () => {
 
     return (
         <>
-            {/* ── Top notification indicator — shows when chat is closed and has unread ── */}
-            <AnimatePresence>
-                {unread > 0 && !open && (
-                    <motion.button
-                        initial={{ opacity: 0, y: -20, scale: 0.8 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -20, scale: 0.8 }}
-                        transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-                        onClick={() => setOpen(true)}
-                        className="fixed top-[calc(1rem+env(safe-area-inset-top))] right-4 z-[60] flex items-center gap-2 px-3 py-2 rounded-2xl shadow-xl text-white text-xs font-black"
-                        style={{ background: MG }}
-                    >
-                        <MessengerIcon className="w-4 h-4 shrink-0" />
-                        <span>{unread} new message{unread > 1 ? 's' : ''}</span>
-                        <span className="w-5 h-5 rounded-full bg-white/30 flex items-center justify-center text-[10px] font-black shrink-0">
-                            {unread > 9 ? '9+' : unread}
-                        </span>
-                    </motion.button>
-                )}
-            </AnimatePresence>
-
-            {/* ── Floating button ── */}
-            <div className="fixed bottom-[5.5rem] right-4 lg:bottom-6 lg:right-6 z-50">
+            {/* ── Floating button + "new message" label beside it ── */}
+            <div className="fixed bottom-[5.5rem] right-4 lg:bottom-6 lg:right-6 z-50 flex items-center gap-2 flex-row-reverse">
+                {/* Chat button */}
                 <button
                     onClick={() => setOpen(o => !o)}
                     aria-label="Group Chat"
-                    className="relative rounded-full shadow-2xl flex items-center justify-center transition-all active:scale-95 hover:scale-105"
+                    className="relative rounded-full shadow-2xl flex items-center justify-center transition-all active:scale-95 hover:scale-105 shrink-0"
                     style={{ width: 54, height: 54, background: MG }}
                 >
                     <MessengerIcon className="w-7 h-7" />
+                    {/* Badge on button */}
                     {unread > 0 && !open && (
                         <motion.span
                             initial={{ scale: 0 }}
-                            animate={{ scale: 1 }}
+                            animate={{ scale: [1, 1.2, 1] }}
+                            transition={{ repeat: Infinity, duration: 2, repeatDelay: 1 }}
                             className="absolute -top-2 -right-2 min-w-[1.4rem] h-6 flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-black px-1.5 ring-2 ring-white shadow-lg"
                         >
                             {unread > 9 ? '9+' : unread}
                         </motion.span>
                     )}
                 </button>
+
+                {/* New message pill beside the button */}
+                <AnimatePresence>
+                    {unread > 0 && !open && (
+                        <motion.button
+                            initial={{ opacity: 0, x: 20, scale: 0.8 }}
+                            animate={{ opacity: 1, x: 0, scale: 1 }}
+                            exit={{ opacity: 0, x: 20, scale: 0.8 }}
+                            transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+                            onClick={() => setOpen(true)}
+                            className="flex items-center gap-1.5 px-3 py-2 rounded-2xl shadow-xl text-white text-xs font-black whitespace-nowrap"
+                            style={{ background: MG }}
+                        >
+                            <span>{unread} new message{unread > 1 ? 's' : ''}</span>
+                        </motion.button>
+                    )}
+                </AnimatePresence>
             </div>
 
             {/* ── Full-page chat ── */}
