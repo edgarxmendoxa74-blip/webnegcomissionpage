@@ -31,6 +31,7 @@ import {
     AlertCircle,
     BarChart3,
     Lock,
+    CalendarClock,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { clsx, type ClassValue } from 'clsx';
@@ -40,6 +41,7 @@ import { downloadCsv } from '../lib/csv';
 import { dealCommission, dealBalance } from '../lib/dealMath';
 import { useAuth } from '../contexts/AuthContext';
 import { EmployeeDailyAudit } from '../components/EmployeeDailyAudit';
+import { MonthlySubscriptions } from './MonthlySubscriptions';
 import { LogoMark } from '../components/Logo';
 import { isBiometricsAvailable, registerBiometrics, getRegisteredBiometrics, removeBiometrics } from '../lib/biometrics';
 
@@ -93,7 +95,7 @@ export const EmployeeDashboard: React.FC = () => {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [showAddModal, setShowAddModal] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
-    const [activeSection, setActiveSection] = useState<'deals' | 'audit' | 'analytics' | 'profile'>('deals');
+    const [activeSection, setActiveSection] = useState<'deals' | 'subscriptions' | 'audit' | 'analytics' | 'profile'>('deals');
     const [showTerms, setShowTerms] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | string>('all');
@@ -793,9 +795,10 @@ export const EmployeeDashboard: React.FC = () => {
             {/* Tab Switcher */}
             {/* Phone: bottom tab bar (same style as the owner side) */}
             <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-2xl border-t border-zinc-200 pb-safe" aria-label="Sections">
-                <div className="grid grid-cols-4 px-1 pt-1.5 pb-1.5">
+                <div className="grid grid-cols-5 px-1 pt-1.5 pb-1.5">
                     {([
-                        { id: 'deals', label: 'My Deals', icon: Handshake },
+                        { id: 'deals', label: 'Deals', icon: Handshake },
+                        { id: 'subscriptions', label: 'Subs', icon: CalendarClock },
                         { id: 'analytics', label: 'Analytics', icon: BarChart3 },
                         { id: 'audit', label: 'Audit', icon: ClipboardList },
                         { id: 'profile', label: 'Profile', icon: User },
@@ -808,7 +811,7 @@ export const EmployeeDashboard: React.FC = () => {
                                 aria-current={active ? 'page' : undefined}
                                 className={`flex flex-col items-center gap-1 py-1.5 min-w-0 transition-colors active:scale-95 ${active ? 'text-ink' : 'text-zinc-400'}`}
                             >
-                                <span className={`px-5 py-1 rounded-full transition-colors ${active ? 'bg-ink text-white' : ''}`}>
+                                <span className={`px-3.5 py-1 rounded-full transition-colors ${active ? 'bg-ink text-white' : ''}`}>
                                     <Icon className="w-5 h-5" />
                                 </span>
                                 <span className="text-[10px] font-extrabold tracking-tight truncate max-w-full px-0.5">{label}</span>
@@ -827,6 +830,13 @@ export const EmployeeDashboard: React.FC = () => {
                             }`}
                     >
                         My Deals
+                    </button>
+                    <button
+                        onClick={() => setActiveSection('subscriptions')}
+                        className={`px-4 lg:px-8 py-2.5 lg:py-3 rounded-lg lg:rounded-xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${activeSection === 'subscriptions' ? 'bg-ink text-white shadow-lg' : 'text-zinc-400 hover:text-black'
+                            }`}
+                    >
+                        Monthly Subscription
                     </button>
                     <button
                         onClick={() => setActiveSection('analytics')}
@@ -1994,6 +2004,10 @@ export const EmployeeDashboard: React.FC = () => {
                                     </div>
                                 </div>
                             </div>
+                        </motion.div>
+                    ) : activeSection === 'subscriptions' ? (
+                        <motion.div key="subscriptions" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
+                            <MonthlySubscriptions />
                         </motion.div>
                     ) : activeSection === 'audit' ? (
                         <motion.div key="audit" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>

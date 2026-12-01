@@ -18,6 +18,7 @@ import {
     Briefcase,
     Award,
     FileSpreadsheet,
+    CalendarClock,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { clsx, type ClassValue } from 'clsx';
@@ -84,6 +85,7 @@ const navItems = [
     { icon: Briefcase, label: 'Partners', short: 'Partners' },
     { icon: Award, label: 'Certificate', short: 'Cert' },
     { icon: FileSpreadsheet, label: 'Quotation', short: 'Quote' },
+    { icon: CalendarClock, label: 'Monthly Subscription', short: 'Subs' },
 ];
 
 const primaryLabels = ['Master List', 'Receipts', 'Daily Audit'];

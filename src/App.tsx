@@ -23,6 +23,7 @@ import { PartnerAdmin } from './pages/PartnerAdmin';
 import { PartnersList } from './pages/PartnersList';
 import { CertificateGenerator } from './pages/CertificateGenerator';
 import { QuotationGenerator } from './pages/QuotationGenerator';
+import { MonthlySubscriptions } from './pages/MonthlySubscriptions';
 import { motion, AnimatePresence } from 'framer-motion';
 
 function AppContent() {
@@ -73,6 +74,8 @@ function AppContent() {
         return <CertificateGenerator />;
       case 'Quotation':
         return <QuotationGenerator />;
+      case 'Monthly Subscription':
+        return <MonthlySubscriptions />;
       default:
         return (
           <div className="flex flex-col items-center justify-center min-h-[50vh] text-muted-foreground text-center">
