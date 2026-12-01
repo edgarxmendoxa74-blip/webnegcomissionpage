@@ -10,6 +10,9 @@ import {
     ChevronDown,
     ChevronLeft,
     AtSign,
+    Edit2,
+    Check,
+    X as XIcon,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -364,6 +367,29 @@ export const GroupChat: React.FC = () => {
     const deleteMsg = async (id: string) => { await supabase.from('chat_messages').delete().eq('id', id); };
     const isOwn = (msg: ChatMessage) => msg.sender_id === profile?.id;
 
+    // ── Edit message state ──
+    const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
+    const [editingText, setEditingText] = useState('');
+    const editInputRef = useRef<HTMLTextAreaElement>(null);
+
+    const startEdit = (msg: ChatMessage) => {
+        setEditingMsgId(msg.id);
+        setEditingText(msg.content || '');
+        setTimeout(() => editInputRef.current?.focus(), 50);
+    };
+
+    const cancelEdit = () => {
+        setEditingMsgId(null);
+        setEditingText('');
+    };
+
+    const saveEdit = async (id: string) => {
+        if (!editingText.trim()) return;
+        await supabase.from('chat_messages').update({ content: editingText.trim() }).eq('id', id);
+        setEditingMsgId(null);
+        setEditingText('');
+    };
+
     return (
         <>
             {/* ── Floating button + "new message" label beside it ── */}
@@ -489,7 +515,33 @@ export const GroupChat: React.FC = () => {
                                                 </div>
                                             )}
 
-                                            {/* Bubble */}
+                                            {/* Bubble or edit input */}
+                                            {editingMsgId === msg.id ? (
+                                                <div className="w-full space-y-1.5">
+                                                    <textarea
+                                                        ref={editInputRef}
+                                                        value={editingText}
+                                                        onChange={(e) => setEditingText(e.target.value)}
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveEdit(msg.id); }
+                                                            if (e.key === 'Escape') cancelEdit();
+                                                        }}
+                                                        className="w-full resize-none bg-zinc-50 border-2 border-purple-400 rounded-2xl px-3.5 py-2.5 text-[13px] outline-none leading-relaxed"
+                                                        style={{ minHeight: 60 }}
+                                                    />
+                                                    <div className="flex gap-2 justify-end">
+                                                        <button onClick={cancelEdit}
+                                                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-600 text-[10px] font-black transition-colors">
+                                                            <XIcon className="w-3 h-3" /> Cancel
+                                                        </button>
+                                                        <button onClick={() => saveEdit(msg.id)}
+                                                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-white text-[10px] font-black transition-colors"
+                                                            style={{ background: MG_MSG }}>
+                                                            <Check className="w-3 h-3" /> Save
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ) : (
                                             <div
                                                 className={cn(
                                                     "rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed break-words",
@@ -516,19 +568,32 @@ export const GroupChat: React.FC = () => {
                                                     </a>
                                                 )}
                                             </div>
+                                            )}
 
-                                            {/* Time + delete */}
-                                            <div className={cn("flex items-center gap-1 px-1", own ? "flex-row-reverse" : "flex-row")}>
+                                            {/* Time + edit + delete */}
+                                            {editingMsgId !== msg.id && (
+                                            <div className={cn("flex items-center gap-1.5 px-1", own ? "flex-row-reverse" : "flex-row")}>
                                                 <span className="text-[9px] font-medium text-zinc-400">{fmtTime(msg.created_at)}</span>
+                                                {own && msg.content && (
+                                                    <button
+                                                        onClick={() => startEdit(msg)}
+                                                        className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-zinc-300 hover:text-blue-400 hover:bg-blue-50 transition-all"
+                                                        title="Edit"
+                                                    >
+                                                        <Edit2 className="w-3 h-3" />
+                                                    </button>
+                                                )}
                                                 {(own || profile?.is_owner) && (
                                                     <button
                                                         onClick={() => deleteMsg(msg.id)}
-                                                        className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-zinc-300 hover:text-red-400 transition-all"
+                                                        className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-zinc-300 hover:text-red-400 hover:bg-red-50 transition-all"
+                                                        title="Delete"
                                                     >
                                                         <Trash2 className="w-3 h-3" />
                                                     </button>
                                                 )}
                                             </div>
+                                            )}
                                         </div>
                                     </div>
                                 );
