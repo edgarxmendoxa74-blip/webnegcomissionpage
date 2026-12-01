@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { deleteStorageFileByUrl } from './storageUtils';
 
 export interface PartnerApplication {
   id?: string;
@@ -121,6 +122,12 @@ export const updatePartnerApplicationStatus = async (
  * Delete a partner application (admin only)
  */
 export const deletePartnerApplication = async (id: string): Promise<void> => {
+  const { data: existing } = await supabase
+    .from('partner_applications')
+    .select('profile_picture_url')
+    .eq('id', id)
+    .maybeSingle();
+
   const { error } = await supabase
     .from('partner_applications')
     .delete()
@@ -129,6 +136,10 @@ export const deletePartnerApplication = async (id: string): Promise<void> => {
   if (error) {
     console.error('Error deleting partner application:', error);
     throw new Error(`Failed to delete partner: ${error.message}`);
+  }
+
+  if (existing?.profile_picture_url) {
+    void deleteStorageFileByUrl(existing.profile_picture_url);
   }
 };
 

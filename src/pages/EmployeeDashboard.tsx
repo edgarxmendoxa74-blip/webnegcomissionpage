@@ -44,6 +44,7 @@ import { EmployeeDailyAudit } from '../components/EmployeeDailyAudit';
 import { MonthlySubscriptions } from './MonthlySubscriptions';
 import { LogoMark } from '../components/Logo';
 import { isBiometricsAvailable, registerBiometrics, getRegisteredBiometrics, removeBiometrics } from '../lib/biometrics';
+import { compressImageFile, deleteStorageFileByUrl } from '../lib/storageUtils';
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -533,7 +534,11 @@ export const EmployeeDashboard: React.FC = () => {
             let proofUrl = editForm.proof_image_url || null;
             if (proofFile) {
                 try {
+                    const oldProofUrl = editForm.proof_image_url;
                     proofUrl = await handleUpload(proofFile, 'proofs') || null;
+                    if (oldProofUrl && oldProofUrl !== proofUrl) {
+                        void deleteStorageFileByUrl(oldProofUrl);
+                    }
                 } catch (uploadErr: any) {
                     alert(`Error uploading proof image: ${uploadErr?.message || 'Upload failed. Please try again.'}`);
                     setIsSaving(false);
@@ -697,11 +702,15 @@ export const EmployeeDashboard: React.FC = () => {
     };
 
     const handleUpload = async (file: File, path: string) => {
-        const fileExt = file.name.split('.').pop();
+        const processed = await compressImageFile(file);
+        const fileExt = processed.name.split('.').pop() || 'jpg';
         const fileName = `${Date.now()}_${Math.random().toString(36).slice(2)}.${fileExt}`;
         const filePath = `${path}/${fileName}`;
         try {
-            const { error: uploadError } = await supabase.storage.from('profiles').upload(filePath, file, { upsert: true });
+            const { error: uploadError } = await supabase.storage.from('profiles').upload(filePath, processed, {
+                upsert: true,
+                contentType: processed.type || undefined,
+            });
             if (uploadError) throw uploadError;
             const { data: { publicUrl } } = supabase.storage.from('profiles').getPublicUrl(filePath);
             return publicUrl;
@@ -715,11 +724,19 @@ export const EmployeeDashboard: React.FC = () => {
         if (!profile?.id) return;
         setProfileSaving(true);
         try {
+            const oldPhotoUrl = profileForm.photo_url;
+            const oldQrUrl = profileForm.qr_code_url;
             let photo_url = profileForm.photo_url;
             let qr_code_url = profileForm.qr_code_url;
 
-            if (photoFile) photo_url = await handleUpload(photoFile, 'photos');
-            if (qrFile) qr_code_url = await handleUpload(qrFile, 'qrcodes');
+            if (photoFile) {
+                photo_url = await handleUpload(photoFile, 'photos');
+                if (oldPhotoUrl && oldPhotoUrl !== photo_url) void deleteStorageFileByUrl(oldPhotoUrl);
+            }
+            if (qrFile) {
+                qr_code_url = await handleUpload(qrFile, 'qrcodes');
+                if (oldQrUrl && oldQrUrl !== qr_code_url) void deleteStorageFileByUrl(oldQrUrl);
+            }
 
             const { error } = await supabase
                 .from('workers')

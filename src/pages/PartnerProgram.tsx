@@ -18,6 +18,7 @@ import {
   Printer,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { compressImageFile } from '../lib/storageUtils';
 import { PARTNER_PROGRAM_CONFIG } from '../lib/partnerConfig';
 import { savePartnerApplication, checkDuplicateSubmission } from '../lib/partners';
 import { buildPartnerCertificateHTML } from '../lib/partnerCertificate';
@@ -199,15 +200,16 @@ export function PartnerProgram() {
       /* upload picture — non-blocking, errors shown to user */
       let profilePictureUrl: string | undefined;
       if (formData.profilePicture) {
-        const ext = formData.profilePicture.name.split('.').pop()?.toLowerCase() || 'jpg';
+        const compressedPic = await compressImageFile(formData.profilePicture);
+        const ext = compressedPic.name.split('.').pop()?.toLowerCase() || 'jpg';
         const safeEmail = formData.email.replace(/[^a-zA-Z0-9]/g, '_');
         const fileName = `${Date.now()}_${safeEmail}.${ext}`;
         const { error: upErr } = await supabase.storage
           .from('partner_profiles')
-          .upload(`public/${fileName}`, formData.profilePicture, {
+          .upload(`public/${fileName}`, compressedPic, {
             cacheControl: '3600',
             upsert: false,
-            contentType: formData.profilePicture.type,
+            contentType: compressedPic.type,
           });
         if (upErr) {
           console.warn('Profile picture upload failed:', upErr.message);

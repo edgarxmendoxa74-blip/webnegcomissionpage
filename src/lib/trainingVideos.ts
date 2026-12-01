@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { deleteStorageFileByUrl } from './storageUtils';
 
 export interface TrainingVideo {
     id: 1 | 2 | 3;
@@ -172,6 +173,10 @@ export const saveTrainingVideo = async (video: TrainingVideo): Promise<TrainingV
 export const deleteTrainingVideo = async (videoId: number): Promise<TrainingVideo[]> => {
     const list = await fetchTrainingVideos();
     const defaultItem = DEFAULT_TRAINING_VIDEOS.find(d => d.id === videoId);
+    const oldVideoUrl = list.find(v => v.id === videoId)?.video_url;
+    if (oldVideoUrl) {
+        void deleteStorageFileByUrl(oldVideoUrl);
+    }
 
     const updated = list.map(v => {
         if (v.id === videoId) {
@@ -243,6 +248,9 @@ export const uploadTrainingVideoFile = async (
 
     if (onProgress) onProgress(20);
 
+    const list = await fetchTrainingVideos();
+    const oldVideoUrl = list.find(v => v.id === videoId)?.video_url;
+
     // Try storage in 'profiles' bucket (already verified to exist)
     const { error: upErr } = await supabase.storage
         .from('profiles')
@@ -261,6 +269,10 @@ export const uploadTrainingVideoFile = async (
     const { data: { publicUrl } } = supabase.storage
         .from('profiles')
         .getPublicUrl(filePath);
+
+    if (oldVideoUrl && oldVideoUrl !== publicUrl) {
+        void deleteStorageFileByUrl(oldVideoUrl);
+    }
 
     if (onProgress) onProgress(100);
 

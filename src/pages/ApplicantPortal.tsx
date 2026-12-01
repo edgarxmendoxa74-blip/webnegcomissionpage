@@ -7,6 +7,7 @@ import {
     updateStage2Answers
 } from '../lib/applicants';
 import { supabase } from '../lib/supabase';
+import { compressImageFile, deleteStorageFileByUrl } from '../lib/storageUtils';
 import {
     User,
     Mail,
@@ -277,12 +278,18 @@ export const ApplicantPortal: React.FC = () => {
             setError(null);
             setUploadingImage(true);
 
+            // Compress image before uploading to save Supabase Storage space
+            const compressedFile = await compressImageFile(file);
+
             // Try uploading directly to Supabase storage first
             let storedUrl = '';
             try {
-                const ext = file.name.split('.').pop() || 'jpg';
+                const ext = compressedFile.name.split('.').pop() || 'jpg';
                 const filePath = `resumes/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-                const { error: upErr } = await supabase.storage.from('profiles').upload(filePath, file, { upsert: true });
+                const { error: upErr } = await supabase.storage.from('profiles').upload(filePath, compressedFile, {
+                    upsert: true,
+                    contentType: compressedFile.type || 'image/jpeg',
+                });
                 if (!upErr) {
                     const { data: { publicUrl } } = supabase.storage.from('profiles').getPublicUrl(filePath);
                     if (publicUrl) storedUrl = publicUrl;
@@ -292,14 +299,17 @@ export const ApplicantPortal: React.FC = () => {
             }
 
             if (storedUrl) {
+                if (resumeLink && resumeLink !== storedUrl) {
+                    void deleteStorageFileByUrl(resumeLink);
+                }
                 setResumeLink(storedUrl);
             } else {
                 const compressed = await compressImage(file);
                 setResumeLink(compressed);
             }
 
-            setResumeFileName(file.name);
-            setResumeFileSize(`${(file.size / 1024).toFixed(0)} KB`);
+            setResumeFileName(compressedFile.name);
+            setResumeFileSize(`${(compressedFile.size / 1024).toFixed(0)} KB`);
         } catch {
             setError('Failed to process image. Please try another photo.');
         } finally {

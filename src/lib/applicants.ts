@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { deleteStorageFileByUrl } from './storageUtils';
 
 export interface ApplicantAnswers {
     [key: string]: string;
@@ -455,6 +456,12 @@ export const updateApplicantReview = async (
  */
 export const deleteApplicant = async (applicantId: string): Promise<void> => {
     try {
+        const { data: existing } = await supabase
+            .from('applicants')
+            .select('resume_link')
+            .eq('id', applicantId)
+            .maybeSingle();
+
         const { error } = await supabase
             .from('applicants')
             .delete()
@@ -462,6 +469,8 @@ export const deleteApplicant = async (applicantId: string): Promise<void> => {
 
         if (error) {
             console.warn('Supabase applicant delete warning:', error.message);
+        } else if (existing?.resume_link) {
+            void deleteStorageFileByUrl(existing.resume_link);
         }
     } catch (err) {
         console.warn('Network error deleting applicant:', err);
