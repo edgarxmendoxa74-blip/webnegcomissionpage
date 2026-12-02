@@ -26,6 +26,8 @@ import { supabase } from '../lib/supabase';
 import { downloadCsv } from '../lib/csv';
 import { dealCommission, dealBalance } from '../lib/dealMath';
 import { useAuth } from '../contexts/AuthContext';
+import { useOnline } from '../hooks/useOnline';
+import { OFFLINE_WRITE_MESSAGE } from '../lib/offlineCache';
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -134,6 +136,7 @@ export const LeadsTracker: React.FC = () => {
     const [editingLead, setEditingLead] = useState<Lead | null>(null);
     const [editForm, setEditForm] = useState<EditForm | null>(null);
     const [isSavingEdit, setIsSavingEdit] = useState(false);
+    const online = useOnline();
 
     const tableScrollRef = useRef<HTMLDivElement>(null);
     const mobileSheetRef = useRef<HTMLDivElement>(null);
@@ -710,7 +713,8 @@ export const LeadsTracker: React.FC = () => {
                         </button>
                         <button
                             type="submit"
-                            disabled={isSavingEdit}
+                            disabled={isSavingEdit || !online}
+                            title={online ? undefined : OFFLINE_WRITE_MESSAGE}
                             className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-slate-900 hover:bg-black text-white rounded-xl font-bold uppercase tracking-wider text-xs transition-all shadow-md disabled:opacity-50 active:scale-98"
                         >
                             {isSavingEdit
@@ -860,7 +864,8 @@ export const LeadsTracker: React.FC = () => {
                     <div className="flex flex-col gap-2 mt-4">
                         <button
                             onClick={() => handleCloseDeal(formData.deal_value)}
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || !online}
+                            title={online ? undefined : OFFLINE_WRITE_MESSAGE}
                             className="w-full py-3.5 bg-slate-900 hover:bg-black text-white rounded-xl font-bold uppercase tracking-wider text-xs transition-all shadow-md disabled:opacity-50 active:scale-98"
                         >
                             Confirm Deal

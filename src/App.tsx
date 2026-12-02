@@ -24,6 +24,7 @@ import { PartnersList } from './pages/PartnersList';
 import { CertificateGenerator } from './pages/CertificateGenerator';
 import { QuotationGenerator } from './pages/QuotationGenerator';
 import { MonthlySubscriptions } from './pages/MonthlySubscriptions';
+import { OfflineBanner } from './components/OfflineBanner';
 import { motion, AnimatePresence } from 'framer-motion';
 
 function AppContent() {
@@ -578,6 +579,7 @@ if (isPartnerAdmin) {
   return (
     <AuthProvider>
       <AppContent />
+      <OfflineBanner />
     </AuthProvider>
   );
 }
