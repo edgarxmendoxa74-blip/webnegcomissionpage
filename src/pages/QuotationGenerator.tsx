@@ -1402,7 +1402,7 @@ export function QuotationGenerator() {
         {/* â”€â”€ E-Signatures (Page 3) â”€â”€ */}
         <section className="space-y-4">
           <div className={sectionTitleCls}>
-            Provider E-Signature Pen (Opsyonal Â· Page 3)
+            Provider E-Signature Pen (Opsyonal · Page 3)
           </div>
 
           <SignaturePad
@@ -1442,11 +1442,11 @@ export function QuotationGenerator() {
         >
           <div className="flex flex-wrap items-center gap-2">
             <div className="mr-auto">
-              <p className="text-sm font-black text-black">Preview Â· 3 Pages (A4 Portrait)</p>
+              <p className="text-sm font-black text-black">Preview · 3 Pages (A4 Portrait)</p>
               <p className="text-[11px] text-zinc-400">
                 Quote# {quoteNumber}
                 {isDirty && (
-                  <span className="ml-2 font-bold text-amber-600">Â· may binago, i-generate muli</span>
+                  <span className="ml-2 font-bold text-amber-600">· may binago, i-generate muli</span>
                 )}
               </p>
             </div>

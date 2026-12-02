@@ -60,7 +60,7 @@ export const ExpensesPage: React.FC = () => {
             alert(`Failed to save: ${error?.message || 'Unknown error'}`);
             return;
         }
-        setExpenses(prev => [data, ...prev].sort((a, b) => b.expense_date.localeCompare(a.expense_date)));
+        setExpenses(prev => [data, ...prev].sort((a, b) => (b.expense_date || '').localeCompare(a.expense_date || '')));
         setDescription('');
         setAmount('');
     };
@@ -72,7 +72,7 @@ export const ExpensesPage: React.FC = () => {
         setExpenses(prev => prev.filter(e => e.id !== x.id));
     };
 
-    const visible = useMemo(() => (month ? expenses.filter(x => x.expense_date.startsWith(month)) : expenses), [expenses, month]);
+    const visible = useMemo(() => (month ? expenses.filter(x => (x.expense_date || '').startsWith(month)) : expenses), [expenses, month]);
     const total = visible.reduce((s, x) => s + Number(x.amount), 0);
     const byCategory = useMemo(() => {
         const m = new Map<string, number>();
@@ -171,7 +171,7 @@ export const ExpensesPage: React.FC = () => {
                             ) : visible.map(x => (
                                 <tr key={x.id} className="hover:bg-zinc-50/50 transition-colors">
                                     <td className="px-4 py-2.5 text-[10px] font-bold text-zinc-500 whitespace-nowrap">
-                                        {new Date(`${x.expense_date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: '2-digit', year: 'numeric' })}
+                                        {x.expense_date ? new Date(`${x.expense_date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: '2-digit', year: 'numeric' }) : '—'}
                                     </td>
                                     <td className="px-4 py-2.5 text-[10px] font-black text-black uppercase tracking-widest whitespace-nowrap">{x.category}</td>
                                     <td className="px-4 py-2.5 text-[11px] font-bold text-zinc-600">{x.description || '—'}</td>
