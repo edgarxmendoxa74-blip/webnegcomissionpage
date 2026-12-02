@@ -2578,274 +2578,217 @@ export const EmployeeDashboard: React.FC = () => {
                 )}
 
                 {showAddModal && (
-                    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-                        <motion.div
-                            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                            className="absolute inset-0 bg-black/80 backdrop-blur-md"
-                            onClick={() => setShowAddModal(false)}
-                        />
-                        <motion.div
-                            initial={{ scale: 0.95, opacity: 0, y: 20 }}
-                            animate={{ scale: 1, opacity: 1, y: 0 }}
-                            exit={{ scale: 0.95, opacity: 0, y: 20 }}
-                            className="relative w-full max-w-xl bg-white rounded-[2rem] lg:rounded-[3rem] shadow-2xl overflow-hidden"
+                    <motion.div
+                        role="dialog"
+                        aria-label="New Client Record"
+                        className="fixed inset-0 z-[60] bg-white flex flex-col"
+                        initial={{ x: '100%' }}
+                        animate={{ x: 0 }}
+                        exit={{ x: '100%' }}
+                        transition={{ type: 'spring', damping: 30, stiffness: 320 }}
+                    >
+                        {/* Header */}
+                        <div
+                            className="flex items-center gap-3 px-4 shrink-0 border-b border-zinc-100 bg-white"
+                            style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))', paddingBottom: '0.75rem' }}
                         >
-                            <div className="p-4 lg:p-10 border-b border-zinc-50 flex items-center justify-between">
-                                <div>
-                                    <h2 className="text-base lg:text-2xl font-black tracking-tighter uppercase italic text-black">New Client Record</h2>
-                                    <p className="text-[9px] lg:text-[10px] text-zinc-400 font-bold uppercase tracking-[0.2em] mt-1">Complete all details for the client deal</p>
-                                </div>
-                                <button title="Close" onClick={() => setShowAddModal(false)} className="p-3 hover:bg-zinc-50 rounded-2xl transition-colors">
-                                    <X className="w-5 h-5 text-zinc-300" />
-                                </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowAddModal(false)}
+                                className="w-9 h-9 rounded-xl border border-zinc-200 flex items-center justify-center text-zinc-600 hover:text-black active:scale-95 transition-all shrink-0"
+                            >
+                                <ChevronLeft className="w-5 h-5" />
+                            </button>
+                            <div className="min-w-0 flex-1">
+                                <h2 className="text-sm font-black tracking-tighter uppercase italic text-black truncate">New Client Record</h2>
+                                <p className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest truncate">Complete all details for the client deal</p>
                             </div>
+                        </div>
 
-                            <form onSubmit={handleAddClient} className="p-4 lg:p-10 space-y-3 lg:space-y-6 max-h-[75vh] overflow-y-auto custom-scrollbar">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 lg:gap-6">
-                                    <div className="space-y-1 lg:space-y-2">
-                                        <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block px-2">Month</span>
-                                        <select
-                                            title="Month"
-                                            className="w-full px-4 py-2.5 lg:px-6 lg:py-4 bg-zinc-50 border border-zinc-100 rounded-2xl focus:border-black outline-none font-bold text-xs lg:text-sm transition-all appearance-none"
+                        {/* Form */}
+                        <form onSubmit={handleAddClient} className="flex-1 flex flex-col overflow-hidden">
+                            <div className="flex-1 overflow-y-auto px-4 py-5 space-y-4">
+
+                                {/* Month & Date */}
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-1.5">
+                                        <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Month</span>
+                                        <select title="Month"
+                                            className="w-full px-3 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl focus:border-black outline-none font-bold text-sm transition-all appearance-none"
                                             value={addForm.month}
                                             onChange={(e) => setAddForm({ ...addForm, month: e.target.value })}
                                         >
-                                            {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(m => (
+                                            {['January','February','March','April','May','June','July','August','September','October','November','December'].map(m => (
                                                 <option key={m} value={m}>{m}</option>
                                             ))}
                                         </select>
                                     </div>
-                                    <div className="space-y-1 lg:space-y-2">
-                                        <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block px-2">Date Selection</span>
-                                        <input
-                                            type="date"
-                                            required
-                                            title="Date"
-                                            className="w-full px-4 py-2.5 lg:px-6 lg:py-4 bg-zinc-50 border border-zinc-100 rounded-2xl focus:border-black outline-none font-bold text-xs lg:text-sm transition-all"
+                                    <div className="space-y-1.5">
+                                        <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Date</span>
+                                        <input type="date" required title="Date"
+                                            className="w-full px-3 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl focus:border-black outline-none font-bold text-sm transition-all"
                                             value={addForm.date}
                                             onChange={(e) => {
                                                 const d = new Date(e.target.value);
-                                                setAddForm({
-                                                    ...addForm,
-                                                    date: e.target.value,
-                                                    month: d.toLocaleString('default', { month: 'long' })
-                                                });
+                                                setAddForm({ ...addForm, date: e.target.value, month: d.toLocaleString('default', { month: 'long' }) });
                                             }}
                                         />
                                     </div>
                                 </div>
 
-                                <div className="space-y-1 lg:space-y-2">
-                                    <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block px-2">Client Name</span>
-                                    <input
-                                        required
-                                        title="Client Name"
-                                        placeholder="Full Name of the client"
-                                        className="w-full px-4 py-2.5 lg:px-6 lg:py-4 bg-zinc-50 border border-zinc-100 rounded-2xl focus:border-black outline-none font-bold text-xs lg:text-sm transition-all"
+                                {/* Client Name */}
+                                <div className="space-y-1.5">
+                                    <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Client Name</span>
+                                    <input required title="Client Name" placeholder="Full name of the client"
+                                        className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl focus:border-black outline-none font-bold text-sm transition-all"
                                         value={addForm.client_name}
                                         onChange={(e) => setAddForm({ ...addForm, client_name: e.target.value })}
                                     />
                                 </div>
 
-                                {/* Package Price Input */}
-                                <div className="space-y-1 lg:space-y-2">
-                                    <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block px-2">Package Price (₱)</span>
+                                {/* Package Price */}
+                                <div className="space-y-1.5">
+                                    <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Package Price (₱)</span>
                                     <div className="relative">
-                                        <span className="absolute left-4 lg:left-6 top-1/2 -translate-y-1/2 text-sm lg:text-base font-bold text-zinc-400">₱</span>
-                                        <input
-                                            type="number"
-                                            required
-                                            title="Package Price"
-                                            placeholder="0.00"
-                                            className="w-full pl-9 lg:pl-12 pr-4 lg:pr-6 py-2.5 lg:py-4 bg-zinc-50 border border-zinc-100 rounded-2xl focus:border-black outline-none font-bold text-xs lg:text-sm transition-all tabular-nums"
+                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-zinc-400">₱</span>
+                                        <input type="number" required title="Package Price" placeholder="0.00"
+                                            className="w-full pl-8 pr-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl focus:border-black outline-none font-bold text-sm transition-all tabular-nums"
                                             value={addForm.deal_value || ''}
                                             onChange={(e) => setAddForm({ ...addForm, deal_value: Number(e.target.value) })}
                                         />
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 lg:gap-6">
-                                    <div className="space-y-1 lg:space-y-2">
-                                        <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block px-2">Down Payment (₱)</span>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            title="Down Payment"
-                                            placeholder="0"
-                                            className="w-full px-4 py-2.5 lg:px-6 lg:py-4 bg-zinc-50 border border-zinc-100 rounded-2xl focus:border-black outline-none font-bold text-xs lg:text-sm transition-all"
-                                            value={addForm.down_payment || ''}
-                                            onChange={(e) => {
-                                                const down_payment = Number(e.target.value.replace(/[^0-9]/g, ""));
-                                                setAddForm({ ...addForm, down_payment });
-                                            }}
-                                        />
+                                {/* Payment Status */}
+                                <div className="space-y-1.5">
+                                    <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Payment Status</span>
+                                    <div className="grid grid-cols-3 gap-2">
+                                        {[
+                                            { value: 'Fully Paid', label: 'Fully Paid', active: 'bg-emerald-600 text-white border-emerald-600', inactive: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+                                            { value: 'Downpayment Only', label: 'Downpayment', active: 'bg-blue-600 text-white border-blue-600', inactive: 'bg-blue-50 text-blue-800 border-blue-200' },
+                                            { value: 'Cancelled Project', label: 'Cancelled', active: 'bg-rose-600 text-white border-rose-600', inactive: 'bg-rose-50 text-rose-800 border-rose-200' },
+                                        ].map(opt => (
+                                            <button key={opt.value} type="button"
+                                                onClick={() => setAddForm({ ...addForm, payment_status: opt.value, commission_rate: workerRate })}
+                                                className={cn("py-3 px-1 rounded-2xl text-xs font-black uppercase tracking-wide border transition-all text-center",
+                                                    addForm.payment_status === opt.value ? opt.active : opt.inactive)}>
+                                                {opt.label}
+                                            </button>
+                                        ))}
                                     </div>
-                                    <div className="space-y-1 lg:space-y-2">
-                                        <div className="flex items-center justify-between px-2">
-                                            <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block">Tip (₱)</span>
-                                            <span className="text-[9px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">Bukod / Tip Yun</span>
+                                </div>
+
+                                {/* Downpayment */}
+                                <div className="bg-zinc-50 rounded-2xl border border-zinc-200 p-4 space-y-3">
+                                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Downpayment</p>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Amount (₱)</label>
+                                            <input type="text" inputMode="numeric" title="Down Payment" placeholder="0"
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black"
+                                                value={addForm.down_payment || ''}
+                                                onChange={(e) => setAddForm({ ...addForm, down_payment: Number(e.target.value.replace(/[^0-9]/g, "")) })}
+                                            />
                                         </div>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            title="Tip"
-                                            placeholder="0"
-                                            className="w-full px-4 py-2.5 lg:px-6 lg:py-4 bg-zinc-50 border border-zinc-100 rounded-2xl focus:border-black outline-none font-bold text-xs lg:text-sm transition-all"
-                                            value={addForm.tip || ''}
-                                            onChange={(e) => setAddForm({ ...addForm, tip: Number(e.target.value.replace(/[^0-9]/g, "")) })}
-                                        />
-                                        <span className="text-[9px] text-zinc-400 font-medium px-2 block">Tip lang ito at hindi isasama sa total balance.</span>
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 lg:gap-6">
-                                    <div className="space-y-1 lg:space-y-2">
-                                        <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block px-2 text-rose-600">
-                                            {addForm.payment_status === 'Fully Paid'
-                                                ? 'Balance / Natira sa Total (₱)'
-                                                : 'Down Payment Recorded (₱)'}
-                                        </span>
-                                        <div className="w-full px-4 py-2.5 lg:px-6 lg:py-4 bg-rose-50 border border-rose-100 rounded-2xl font-black text-xs lg:text-sm text-rose-600 tabular-nums">
-                                            ₱{Number(
-                                                addForm.payment_status === 'Fully Paid'
-                                                    ? (addForm.deal_value >= 5499
-                                                        ? addForm.deal_value - 300
-                                                        : addForm.deal_value >= 3499
-                                                            ? addForm.deal_value - 250
-                                                            : addForm.deal_value - (addForm.deal_value * workerRate / 100))
-                                                    : addForm.down_payment
-                                            ).toLocaleString()}
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Date</label>
+                                            <input type="date" title="Down Payment Date"
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black"
+                                                value={addForm.down_payment_date}
+                                                onChange={(e) => setAddForm({ ...addForm, down_payment_date: e.target.value })}
+                                            />
                                         </div>
-                                        <span className="text-[9px] text-zinc-400 font-medium px-2 block">
-                                            {addForm.payment_status === 'Fully Paid'
-                                                ? (addForm.deal_value >= 5499 ? '5,499 - ₱300 commission = ₱5,199' : addForm.deal_value >= 3499 ? '3,499 - ₱250 commission = ₱3,249' : 'Natira matapos ibawas ang commission')
-                                                : 'Downpayment lamang'}
-                                        </span>
                                     </div>
-                                    {addForm.payment_status === 'Fully Paid' && (
-                                        <div className="space-y-1 lg:space-y-2">
-                                            <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block px-2 text-emerald-600">
-                                                Commission (₱)
-                                            </span>
-                                            <div className="w-full px-4 py-2.5 lg:px-6 lg:py-4 bg-emerald-50 border border-emerald-100 rounded-2xl font-black text-xs lg:text-sm text-emerald-700 tabular-nums">
-                                                ₱{(addForm.deal_value >= 5499 ? 300 : addForm.deal_value >= 3499 ? 250 : addForm.deal_value * workerRate / 100).toLocaleString()}
-                                            </div>
-                                            <span className="text-[9px] text-zinc-400 font-medium px-2 block">
-                                                {addForm.deal_value >= 5499 ? 'Automatic ₱300 commission' : addForm.deal_value >= 3499 ? 'Automatic ₱250 commission' : `${workerRate}% rate`}
-                                            </span>
+                                </div>
+
+                                {/* Full Payment */}
+                                <div className="bg-zinc-50 rounded-2xl border border-zinc-200 p-4 space-y-3">
+                                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Full Payment</p>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Amount (₱)</label>
+                                            <input type="text" inputMode="numeric" title="Full Payment" placeholder="0"
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black"
+                                                value={addForm.full_payment || ''}
+                                                onChange={(e) => setAddForm({ ...addForm, full_payment: Number(e.target.value.replace(/[^0-9]/g, "")) })}
+                                            />
                                         </div>
-                                    )}
-                                </div>
-
-                                <div className="space-y-1 lg:space-y-2">
-                                    <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block px-2">Payment Status</span>
-                                    <select
-                                        title="Payment Status"
-                                        className="w-full px-4 py-2.5 lg:px-6 lg:py-4 bg-zinc-50 border border-zinc-100 rounded-2xl focus:border-black outline-none font-bold text-xs uppercase tracking-widest transition-all appearance-none"
-                                        value={addForm.payment_status}
-                                        onChange={(e) => setAddForm({ ...addForm, payment_status: e.target.value, commission_rate: workerRate })}
-                                    >
-                                        <option value="Fully Paid">Fully Paid</option>
-                                        <option value="Cancelled Project">Cancelled Project</option>
-                                        <option value="Downpayment Only">Downpayment Only</option>
-                                    </select>
-                                </div>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 lg:gap-6">
-                                    <div className="space-y-1 lg:space-y-2">
-                                        <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block px-2">Down Payment Date</span>
-                                        <input
-                                            type="date"
-                                            title="Down Payment Date"
-                                            className="w-full px-4 py-2.5 lg:px-6 lg:py-4 bg-zinc-50 border border-zinc-100 rounded-2xl focus:border-black outline-none font-bold text-xs lg:text-sm transition-all"
-                                            value={addForm.down_payment_date}
-                                            onChange={(e) => setAddForm({ ...addForm, down_payment_date: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className="space-y-1 lg:space-y-2">
-                                        <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block px-2">Full Payment (₱)</span>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            title="Full Payment"
-                                            placeholder="0"
-                                            className="w-full px-4 py-2.5 lg:px-6 lg:py-4 bg-zinc-50 border border-zinc-100 rounded-2xl focus:border-black outline-none font-bold text-xs lg:text-sm transition-all"
-                                            value={addForm.full_payment || ''}
-                                            onChange={(e) => setAddForm({ ...addForm, full_payment: Number(e.target.value.replace(/[^0-9]/g, "")) })}
-                                        />
-                                    </div>
-                                    <div className="space-y-1 lg:space-y-2">
-                                        <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block px-2">Full Payment Date</span>
-                                        <input
-                                            type="date"
-                                            title="Full Payment Date"
-                                            className="w-full px-4 py-2.5 lg:px-6 lg:py-4 bg-zinc-50 border border-zinc-100 rounded-2xl focus:border-black outline-none font-bold text-xs lg:text-sm transition-all"
-                                            value={addForm.full_payment_date}
-                                            onChange={(e) => setAddForm({ ...addForm, full_payment_date: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className="space-y-1 lg:space-y-2">
-                                        <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block px-2">Paid Balance (₱)</span>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            title="Paid Balance"
-                                            placeholder="0"
-                                            className="w-full px-4 py-2.5 lg:px-6 lg:py-4 bg-zinc-50 border border-zinc-100 rounded-2xl focus:border-black outline-none font-bold text-xs lg:text-sm transition-all"
-                                            value={addForm.paid_balance || ''}
-                                            onChange={(e) => setAddForm({ ...addForm, paid_balance: Number(e.target.value.replace(/[^0-9]/g, "")) })}
-                                        />
-                                    </div>
-                                    <div className="space-y-1 lg:space-y-2">
-                                        <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block px-2">Paid Balance Date</span>
-                                        <input
-                                            type="date"
-                                            title="Paid Balance Date"
-                                            className="w-full px-4 py-2.5 lg:px-6 lg:py-4 bg-zinc-50 border border-zinc-100 rounded-2xl focus:border-black outline-none font-bold text-xs lg:text-sm transition-all"
-                                            value={addForm.paid_balance_date}
-                                            onChange={(e) => setAddForm({ ...addForm, paid_balance_date: e.target.value })}
-                                        />
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Date</label>
+                                            <input type="date" title="Full Payment Date"
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black"
+                                                value={addForm.full_payment_date}
+                                                onChange={(e) => setAddForm({ ...addForm, full_payment_date: e.target.value })}
+                                            />
+                                        </div>
                                     </div>
                                 </div>
 
-                                <div className="space-y-1 lg:space-y-2">
-                                    <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block px-2">Proof of Payment (Image)</span>
-                                    <label className="flex items-center gap-4 w-full px-4 py-2.5 lg:px-6 lg:py-4 bg-zinc-50 border border-dashed border-zinc-200 rounded-2xl cursor-pointer hover:border-black transition-all">
-                                        <span className="text-xs font-bold text-zinc-500 truncate">{addProofFile ? addProofFile.name : 'Choose image to upload'}</span>
-                                        <input
-                                            type="file"
-                                            accept="image/*"
-                                            title="Upload proof of payment"
-                                            className="hidden"
-                                            onChange={(e) => setAddProofFile(e.target.files?.[0] || null)}
-                                        />
+                                {/* Paid Balance */}
+                                <div className="bg-zinc-50 rounded-2xl border border-zinc-200 p-4 space-y-3">
+                                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Paid Balance</p>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Amount (₱)</label>
+                                            <input type="text" inputMode="numeric" title="Paid Balance" placeholder="0"
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black"
+                                                value={addForm.paid_balance || ''}
+                                                onChange={(e) => setAddForm({ ...addForm, paid_balance: Number(e.target.value.replace(/[^0-9]/g, "")) })}
+                                            />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Date</label>
+                                            <input type="date" title="Paid Balance Date"
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black"
+                                                value={addForm.paid_balance_date}
+                                                onChange={(e) => setAddForm({ ...addForm, paid_balance_date: e.target.value })}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Tip */}
+                                <div className="space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">Tip (₱)</span>
+                                        <span className="text-[9px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">Bukod / Tip Yun</span>
+                                    </div>
+                                    <input type="text" inputMode="numeric" title="Tip" placeholder="0"
+                                        className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl focus:border-black outline-none font-bold text-sm transition-all"
+                                        value={addForm.tip || ''}
+                                        onChange={(e) => setAddForm({ ...addForm, tip: Number(e.target.value.replace(/[^0-9]/g, "")) })}
+                                    />
+                                </div>
+
+                                {/* Proof of Payment */}
+                                <div className="space-y-1.5">
+                                    <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Proof of Payment (Image)</span>
+                                    <label className="flex items-center gap-4 w-full px-4 py-3 bg-zinc-50 border border-dashed border-zinc-200 rounded-2xl cursor-pointer hover:border-black transition-all">
+                                        <span className="text-sm font-bold text-zinc-500 truncate">{addProofFile ? addProofFile.name : 'Choose image to upload'}</span>
+                                        <input type="file" accept="image/*" title="Upload proof" className="hidden"
+                                            onChange={(e) => setAddProofFile(e.target.files?.[0] || null)} />
                                     </label>
                                 </div>
 
-                                <div className="flex gap-3 pt-2 lg:gap-4 lg:pt-4">
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowAddModal(false)}
-                                        className="flex-1 py-2.5 lg:py-4 border border-zinc-100 rounded-2xl font-bold text-zinc-400 hover:text-black hover:bg-zinc-50 transition-all uppercase tracking-widest text-[10px]"
-                                    >
-                                        Cancel
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        disabled={isSaving}
-                                        className="flex-[2] py-2.5 lg:py-4 bg-black text-white rounded-2xl font-bold hover:shadow-2xl hover:shadow-black/20 transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-3 uppercase tracking-widest text-[10px]"
-                                    >
-                                        {isSaving ? (
-                                            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                        ) : (
-                                            <CheckCircle2 className="w-4 h-4" />
-                                        )}
-                                        Save Client Record
-                                    </button>
-                                </div>
-                            </form>
-                        </motion.div>
-                    </div>
+                            </div>
+
+                            {/* Sticky footer */}
+                            <div className="shrink-0 px-4 py-3 border-t border-zinc-100 bg-white flex gap-3"
+                                style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
+                                <button type="button" onClick={() => setShowAddModal(false)}
+                                    className="flex-1 py-3.5 border border-zinc-200 rounded-2xl font-black text-zinc-500 hover:text-black hover:bg-zinc-50 transition-all uppercase tracking-widest text-xs active:scale-95">
+                                    Cancel
+                                </button>
+                                <button type="submit" disabled={isSaving}
+                                    className="flex-[2] py-3.5 bg-black text-white rounded-2xl font-black hover:shadow-xl transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 uppercase tracking-widest text-xs">
+                                    {isSaving
+                                        ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                        : <CheckCircle2 className="w-4 h-4" />}
+                                    Save Client Record
+                                </button>
+                            </div>
+                        </form>
+                    </motion.div>
                 )}
 
                 {/* UNIVERSAL EDIT CLIENT DEAL MODAL (MOBILE & PC) */}
