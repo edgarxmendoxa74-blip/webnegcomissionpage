@@ -13,6 +13,15 @@ const showFatal = (msg: string) => {
 window.addEventListener('error', (e) => showFatal(String(e.message)));
 window.addEventListener('unhandledrejection', (e) => showFatal(String(e.reason)));
 
+// Remove data left by the removed fingerprint login (it stored an encoded password)
+try {
+  Object.keys(localStorage)
+    .filter((k) => k.startsWith('webnegosyo_biometric_'))
+    .forEach((k) => localStorage.removeItem(k));
+} catch {
+  /* storage unavailable */
+}
+
 // Service worker is for the web/PWA only; inside the Capacitor app it can serve stale assets
 const isNative = !!(window as any).Capacitor?.isNativePlatform?.();
 

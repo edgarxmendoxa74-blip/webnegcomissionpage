@@ -26,11 +26,7 @@ import {
     ChevronLeft,
     ChevronRight,
     Eye,
-    Fingerprint,
-    ShieldCheck,
-    AlertCircle,
     BarChart3,
-    Lock,
     CalendarClock,
     MoreVertical,
 } from 'lucide-react';
@@ -44,7 +40,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { EmployeeDailyAudit } from '../components/EmployeeDailyAudit';
 import { MonthlySubscriptions } from './MonthlySubscriptions';
 import { LogoMark } from '../components/Logo';
-import { isBiometricsAvailable, registerBiometrics, getRegisteredBiometrics, removeBiometrics } from '../lib/biometrics';
 import { compressImageFile, deleteStorageFileByUrl } from '../lib/storageUtils';
 import { uploadImage } from '../lib/cloudinary';
 import { GroupChat } from '../components/GroupChat';
@@ -196,15 +191,6 @@ export const EmployeeDashboard: React.FC = () => {
     const [profileSuccess, setProfileSuccess] = useState(false);
     const [isEditingProfile, setIsEditingProfile] = useState(false);
 
-    // Biometric Fingerprint State
-    const [bioAvailable, setBioAvailable] = useState<boolean | null>(null);
-    const [bioRecord, setBioRecord] = useState<any>(null);
-    const [showBioModal, setShowBioModal] = useState(false);
-    const [bioPassword, setBioPassword] = useState('');
-    const [bioLoading, setBioLoading] = useState(false);
-    const [bioError, setBioError] = useState<string | null>(null);
-    const [bioSuccess, setBioSuccess] = useState<string | null>(null);
-
     useEffect(() => {
         fetchLeads();
         if (profile) {
@@ -221,17 +207,6 @@ export const EmployeeDashboard: React.FC = () => {
                 commission_percentage: String(profile.commission_percentage ?? 10),
             });
 
-            // Check biometric availability and existing registration
-            const checkBio = async () => {
-                const available = await isBiometricsAvailable();
-                setBioAvailable(available);
-                const username = profile.email?.split('@')[0] || '';
-                if (username) {
-                    const rec = getRegisteredBiometrics(username);
-                    setBioRecord(rec);
-                }
-            };
-            checkBio();
         }
 
         // Subscribe to real-time changes exactly like LeadsTracker does
@@ -261,58 +236,6 @@ export const EmployeeDashboard: React.FC = () => {
             supabase.removeChannel(channel);
         };
     }, [profile]);
-
-    const handleRegisterFingerprint = async (e: React.FormEvent) => {
-        e.preventDefault();
-        const username = profile?.email?.split('@')[0] || '';
-        if (!username) {
-            setBioError('Unable to identify your employee account username.');
-            return;
-        }
-        if (!bioPassword) {
-            setBioError('Please enter your account password.');
-            return;
-        }
-
-        setBioLoading(true);
-        setBioError(null);
-        setBioSuccess(null);
-
-        try {
-            // Verify password first with supabase
-            const internalEmail = `${username.toLowerCase()}@webnegosyo.internal`;
-            const { error: authError } = await supabase.auth.signInWithPassword({
-                email: internalEmail,
-                password: bioPassword,
-            });
-            if (authError) {
-                throw new Error('Incorrect password. Please verify your password and try again.');
-            }
-
-            // Trigger hardware biometric prompt (Windows Hello / Touch ID / Fingerprint sensor)
-            const registration = await registerBiometrics(username, { password: bioPassword });
-            setBioRecord(registration);
-            setBioSuccess('Fingerprint registered successfully! You can now use your fingerprint to sign in.');
-            setBioPassword('');
-            setTimeout(() => {
-                setShowBioModal(false);
-                setBioSuccess(null);
-            }, 1800);
-        } catch (err: any) {
-            setBioError(err?.message || 'Failed to register fingerprint');
-        } finally {
-            setBioLoading(false);
-        }
-    };
-
-    const handleRemoveFingerprint = () => {
-        const username = profile?.email?.split('@')[0] || '';
-        if (!username) return;
-        if (window.confirm('Remove registered fingerprint login for this device?')) {
-            removeBiometrics(username);
-            setBioRecord(null);
-        }
-    };
 
     const fetchLeads = async () => {
         if (!profile?.id) return;
@@ -2491,89 +2414,6 @@ export const EmployeeDashboard: React.FC = () => {
                                         </p>
                                     </div>
 
-                                    {/* Card 4: Biometric Fingerprint Login */}
-                                    <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-xs">
-                                        <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100 flex-wrap gap-2">
-                                            <div className="flex items-center gap-2">
-                                                <Fingerprint className="w-4 h-4 text-emerald-600" />
-                                                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Fingerprint / Biometric Login</h4>
-                                            </div>
-                                            {bioRecord ? (
-                                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                                                    <ShieldCheck className="w-3.5 h-3.5" />
-                                                    <span>Active on this Device</span>
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">
-                                                    <span>Not Registered</span>
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                                            <div className="space-y-1 max-w-lg">
-                                                <p className="text-xs font-bold text-slate-800">
-                                                    Sign in quickly using Touch ID, Fingerprint, or Windows Hello
-                                                </p>
-                                                <p className="text-[11px] text-slate-500 leading-relaxed">
-                                                    Registering your fingerprint allows one-tap biometric login from the employee sign-in page without typing your password each time.
-                                                </p>
-                                                {bioRecord && (
-                                                    <p className="text-[10px] text-emerald-600 font-semibold pt-1">
-                                                        Registered on: {new Date(bioRecord.registeredAt).toLocaleDateString()} at {new Date(bioRecord.registeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                                    </p>
-                                                )}
-                                            </div>
-
-                                            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
-                                                {bioRecord ? (
-                                                    <>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => {
-                                                                setBioError(null);
-                                                                setBioSuccess(null);
-                                                                setShowBioModal(true);
-                                                            }}
-                                                            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl font-bold text-xs transition-all active:scale-95"
-                                                        >
-                                                            <Fingerprint className="w-3.5 h-3.5" />
-                                                            <span>Re-register</span>
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={handleRemoveFingerprint}
-                                                            className="inline-flex items-center justify-center p-2.5 text-rose-600 hover:bg-rose-50 rounded-xl transition-all"
-                                                            title="Remove Fingerprint"
-                                                        >
-                                                            <Trash2 className="w-4 h-4" />
-                                                        </button>
-                                                    </>
-                                                ) : (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setBioError(null);
-                                                            setBioSuccess(null);
-                                                            setShowBioModal(true);
-                                                        }}
-                                                        disabled={bioAvailable === false}
-                                                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl font-bold text-xs shadow-md shadow-emerald-600/20 transition-all active:scale-95 disabled:opacity-50"
-                                                    >
-                                                        <Fingerprint className="w-4 h-4" />
-                                                        <span>Register Fingerprint</span>
-                                                    </button>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        {bioAvailable === false && (
-                                            <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-800 flex items-center gap-2">
-                                                <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
-                                                <span>Biometric sensor is not detected on this browser or device. Ensure Touch ID / Windows Hello is enabled in your OS settings.</span>
-                                            </div>
-                                        )}
-                                    </div>
                                 </div>
 
                                 {/* Save & Cancel Buttons (When isEditingProfile) */}
@@ -3252,109 +3092,6 @@ export const EmployeeDashboard: React.FC = () => {
                             </div>
                         </form>
                     </motion.div>
-                )}
-            </AnimatePresence>
-
-            {/* Fingerprint / Biometric Registration Modal */}
-            <AnimatePresence>
-                {showBioModal && (
-                    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-                            onClick={() => {
-                                if (!bioLoading) setShowBioModal(false);
-                            }}
-                        />
-                        <motion.div
-                            initial={{ scale: 0.95, opacity: 0, y: 20 }}
-                            animate={{ scale: 1, opacity: 1, y: 0 }}
-                            exit={{ scale: 0.95, opacity: 0, y: 20 }}
-                            className="relative w-full max-w-md bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-100 z-10"
-                        >
-                            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-                                <div className="flex items-center gap-2.5">
-                                    <div className="w-10 h-10 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-600 shadow-sm border border-emerald-100">
-                                        <Fingerprint className="w-5 h-5" />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">Register Fingerprint</h3>
-                                        <p className="text-[10px] text-slate-400 font-semibold">WebNegosyo Biometric Auth</p>
-                                    </div>
-                                </div>
-                                <button
-                                    type="button"
-                                    disabled={bioLoading}
-                                    onClick={() => setShowBioModal(false)}
-                                    className="p-1.5 text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-100 transition-all"
-                                >
-                                    <X className="w-4 h-4" />
-                                </button>
-                            </div>
-
-                            <form onSubmit={handleRegisterFingerprint} className="space-y-4">
-                                <p className="text-xs text-slate-600 leading-relaxed">
-                                    Enter your account password to verify your identity and link this device's Touch ID / Fingerprint sensor to <strong className="text-slate-900">@{profileForm.email || 'your account'}</strong>.
-                                </p>
-
-                                <div className="space-y-1.5">
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block px-1">Account Password</span>
-                                    <div className="relative">
-                                        <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                                        <input
-                                            type="password"
-                                            required
-                                            autoFocus
-                                            disabled={bioLoading}
-                                            placeholder="Enter your account password"
-                                            value={bioPassword}
-                                            onChange={(e) => setBioPassword(e.target.value)}
-                                            className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-semibold text-xs text-slate-900 focus:bg-white focus:border-slate-900 transition-all"
-                                        />
-                                    </div>
-                                </div>
-
-                                {bioError && (
-                                    <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs flex items-center gap-2 font-medium">
-                                        <AlertCircle className="w-4 h-4 shrink-0" />
-                                        <span>{bioError}</span>
-                                    </div>
-                                )}
-
-                                {bioSuccess && (
-                                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700 text-xs flex items-center gap-2 font-medium">
-                                        <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
-                                        <span>{bioSuccess}</span>
-                                    </div>
-                                )}
-
-                                <div className="flex gap-2 pt-2">
-                                    <button
-                                        type="button"
-                                        disabled={bioLoading}
-                                        onClick={() => setShowBioModal(false)}
-                                        className="flex-1 py-2.5 border border-slate-200 text-slate-600 rounded-xl font-bold text-xs hover:bg-slate-50 transition-all uppercase tracking-wider"
-                                    >
-                                        Cancel
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        disabled={bioLoading || !bioPassword}
-                                        className="flex-[2] py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl font-bold text-xs shadow-md shadow-emerald-600/20 transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 uppercase tracking-wider"
-                                    >
-                                        {bioLoading ? (
-                                            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                        ) : (
-                                            <Fingerprint className="w-4 h-4" />
-                                        )}
-                                        <span>{bioLoading ? 'Scanning...' : 'Scan Fingerprint'}</span>
-                                    </button>
-                                </div>
-                            </form>
-                        </motion.div>
-                    </div>
                 )}
             </AnimatePresence>
 
