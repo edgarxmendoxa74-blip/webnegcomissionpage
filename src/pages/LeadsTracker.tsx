@@ -16,7 +16,9 @@ import {
     LayoutGrid,
     AlertCircle,
     ChevronDown,
-    RefreshCw
+    RefreshCw,
+    Pencil,
+    Save
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -24,6 +26,8 @@ import { supabase } from '../lib/supabase';
 import { downloadCsv } from '../lib/csv';
 import { dealCommission, dealBalance } from '../lib/dealMath';
 import { useAuth } from '../contexts/AuthContext';
+import { useOnline } from '../hooks/useOnline';
+import { OFFLINE_WRITE_MESSAGE } from '../lib/offlineCache';
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -60,6 +64,54 @@ interface Lead {
     added_staff_accounts?: number | null;
 }
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+type PaymentStatus = Lead['payment_status'];
+
+interface EditForm {
+    month: string;
+    client_name: string;
+    contact_info: string;
+    worker_id: string;
+    webdev_id: string;
+    payment_status: PaymentStatus;
+    deal_value: number;
+    down_payment: number;
+    down_payment_date: string;
+    full_payment: number;
+    full_payment_date: string;
+    paid_balance: number;
+    paid_balance_date: string;
+    tip: number;
+    commission_rate: number;
+    commission_amount: number;
+    branch_monthly_price: number;
+    number_of_branch: number;
+    added_staff_accounts: number;
+}
+
+const toEditForm = (lead: Lead): EditForm => ({
+    month: lead.month || MONTHS[new Date(lead.created_at).getMonth()],
+    client_name: lead.client_name || '',
+    contact_info: lead.contact_info || '',
+    worker_id: lead.worker_id || '',
+    webdev_id: lead.webdev_id || '',
+    payment_status: lead.payment_status || 'Downpayment Only',
+    deal_value: Number(lead.deal_value) || 0,
+    down_payment: Number(lead.down_payment) || 0,
+    down_payment_date: lead.down_payment_date || '',
+    full_payment: Number(lead.full_payment) || 0,
+    full_payment_date: lead.full_payment_date || '',
+    paid_balance: Number(lead.paid_balance) || 0,
+    paid_balance_date: lead.paid_balance_date || '',
+    tip: Number(lead.tip) || 0,
+    commission_rate: Number(lead.commission_rate ?? lead.worker?.commission_percentage ?? 0) || 0,
+    commission_amount: Number(lead.commission_amount) || 0,
+    branch_monthly_price: Number(lead.branch_monthly_price) || 0,
+    number_of_branch: Number(lead.number_of_branch) || 0,
+    added_staff_accounts: Number(lead.added_staff_accounts) || 0,
+});
+
 interface Worker {
     id: string;
     name: string;
@@ -81,6 +133,10 @@ export const LeadsTracker: React.FC = () => {
     const [checkedLeads, setCheckedLeads] = useState<Set<string>>(new Set());
     const [previewImage, setPreviewImage] = useState<string | null>(null);
     const [expandedId, setExpandedId] = useState<string | null>(null);
+    const [editingLead, setEditingLead] = useState<Lead | null>(null);
+    const [editForm, setEditForm] = useState<EditForm | null>(null);
+    const [isSavingEdit, setIsSavingEdit] = useState(false);
+    const online = useOnline();
 
     const tableScrollRef = useRef<HTMLDivElement>(null);
     const mobileSheetRef = useRef<HTMLDivElement>(null);
@@ -150,15 +206,97 @@ export const LeadsTracker: React.FC = () => {
         };
     }, [isOwner, profile?.id]);
 
-    // Auto-assign webdev based on worker
-    useEffect(() => {
-        if (closingLead) {
-            const worker = workers.find(w => w.id === closingLead.worker_id);
-            if (worker?.assigned_webdev_id) {
-                setFormData(prev => ({ ...prev, webdev_id: worker.assigned_webdev_id || '' }));
-            }
+    const openCloseDeal = (lead: Lead) => {
+        const worker = workers.find(w => w.id === lead.worker_id);
+        setFormData({
+            client_name: lead.client_name || '',
+            contact_info: lead.contact_info || '',
+            ad_source: lead.ad_source || '',
+            worker_id: lead.worker_id || '',
+            webdev_id: lead.webdev_id || worker?.assigned_webdev_id || '',
+            deal_value: Number(lead.deal_value) || 0,
+            down_payment: Number(lead.down_payment) || 0,
+            tip: Number(lead.tip) || 0,
+            commission_amount: Number(lead.commission_amount) || 0,
+            payment_status: lead.payment_status || 'Downpayment Only'
+        });
+        setClosingLead(lead);
+    };
+
+    const openEdit = (lead: Lead) => {
+        setEditForm(toEditForm(lead));
+        setEditingLead(lead);
+    };
+
+    const closeEdit = () => {
+        setEditingLead(null);
+        setEditForm(null);
+    };
+
+    const saveEdit = async () => {
+        if (!editingLead || !editForm) return;
+        const clientName = editForm.client_name.trim();
+        if (!clientName) {
+            alert('Client name is required.');
+            return;
         }
-    }, [closingLead, workers]);
+        setIsSavingEdit(true);
+        try {
+            // Write only fields the owner actually changed, so a save cannot
+            // overwrite payment updates made by an employee while editing.
+            const norm = (v: unknown): unknown =>
+                v === undefined || v === null || v === '' ? null : v;
+            const numEq = (a: unknown, b: unknown) =>
+                (Number(a) || 0) === (Number(b) || 0);
+            const base = toEditForm(editingLead);
+            const payload: Record<string, unknown> = {};
+            const put = (key: string, next: unknown, same: boolean) => {
+                if (!same) payload[key] = next;
+            };
+
+            put('month', editForm.month, editForm.month === base.month);
+            put('client_name', clientName, clientName === base.client_name.trim());
+            put('contact_info', editForm.contact_info.trim(), editForm.contact_info.trim() === base.contact_info.trim());
+            put('worker_id', editForm.worker_id || editingLead.worker_id, editForm.worker_id === base.worker_id);
+            put('webdev_id', editForm.webdev_id || null, norm(editForm.webdev_id) === norm(base.webdev_id));
+            put('payment_status', editForm.payment_status, editForm.payment_status === base.payment_status);
+            put('deal_value', Number(editForm.deal_value) || 0, numEq(editForm.deal_value, base.deal_value));
+            put('down_payment', Number(editForm.down_payment) || 0, numEq(editForm.down_payment, base.down_payment));
+            put('down_payment_date', editForm.down_payment_date || null, norm(editForm.down_payment_date) === norm(base.down_payment_date));
+            put('full_payment', Number(editForm.full_payment) || 0, numEq(editForm.full_payment, base.full_payment));
+            put('full_payment_date', editForm.full_payment_date || null, norm(editForm.full_payment_date) === norm(base.full_payment_date));
+            put('paid_balance', Number(editForm.paid_balance) || 0, numEq(editForm.paid_balance, base.paid_balance));
+            put('paid_balance_date', editForm.paid_balance_date || null, norm(editForm.paid_balance_date) === norm(base.paid_balance_date));
+            put('tip', Number(editForm.tip) || 0, numEq(editForm.tip, base.tip));
+            put('commission_rate', Math.min(100, Math.max(0, Number(editForm.commission_rate) || 0)), numEq(editForm.commission_rate, base.commission_rate));
+            put('branch_monthly_price', Number(editForm.branch_monthly_price) || 0, numEq(editForm.branch_monthly_price, base.branch_monthly_price));
+            put('number_of_branch', Number(editForm.number_of_branch) || 0, numEq(editForm.number_of_branch, base.number_of_branch));
+            put('added_staff_accounts', Number(editForm.added_staff_accounts) || 0, numEq(editForm.added_staff_accounts, base.added_staff_accounts));
+            // Older databases may not have this column yet; only write it when the row exposes it.
+            if ('commission_amount' in editingLead) {
+                put('commission_amount',
+                    Number(editForm.commission_amount) > 0 ? Number(editForm.commission_amount) : null,
+                    numEq(editForm.commission_amount, base.commission_amount));
+            }
+
+            if (Object.keys(payload).length === 0) {
+                closeEdit();
+                return;
+            }
+            payload.updated_at = new Date().toISOString();
+
+            const { error } = await supabase.from('leads').update(payload).eq('id', editingLead.id);
+            if (error) throw error;
+
+            closeEdit();
+            fetchData(true);
+        } catch (err) {
+            console.error('Error saving lead:', err);
+            alert(`Could not save changes: ${(err as Error)?.message || 'Unknown error'}`);
+        } finally {
+            setIsSavingEdit(false);
+        }
+    };
 
     const fetchData = async (silent = false) => {
         try {
@@ -183,9 +321,9 @@ export const LeadsTracker: React.FC = () => {
 
             setLeads(leadsRes.data || []);
             setWorkers(workersRes.data || []);
-        } catch (err: any) {
+        } catch (err) {
             console.error('Error fetching data:', err);
-            setFetchError(err.message || 'Failed to connect to database. Please check connection and click Refresh.');
+            setFetchError((err as Error)?.message || 'Failed to connect to database. Please check connection and click Refresh.');
         } finally {
             setLoading(false);
         }
@@ -195,18 +333,21 @@ export const LeadsTracker: React.FC = () => {
         if (!closingLead) return;
         setIsSubmitting(true);
         try {
+            const closePayload: Record<string, unknown> = {
+                status: 'closed',
+                deal_value: dealValue,
+                down_payment: formData.down_payment,
+                tip: formData.tip,
+                payment_status: formData.payment_status,
+                webdev_id: formData.webdev_id || null,
+                closed_at: new Date().toISOString()
+            };
+            if ('commission_amount' in closingLead) {
+                closePayload.commission_amount = formData.commission_amount || null;
+            }
             const { error: leadError } = await supabase
                 .from('leads')
-                .update({
-                    status: 'closed',
-                    deal_value: dealValue,
-                    down_payment: formData.down_payment,
-                    tip: formData.tip,
-                    commission_amount: formData.commission_amount || null,
-                    payment_status: formData.payment_status,
-                    webdev_id: formData.webdev_id || null,
-                    closed_at: new Date().toISOString()
-                })
+                .update(closePayload)
                 .eq('id', closingLead.id);
 
             if (leadError) throw leadError;
@@ -233,6 +374,7 @@ export const LeadsTracker: React.FC = () => {
             fetchData();
         } catch (err) {
             console.error('Error closing deal:', err);
+            alert(`Could not close deal: ${(err as Error)?.message || 'Unknown error'}`);
         } finally {
             setIsSubmitting(false);
         }
@@ -254,6 +396,7 @@ export const LeadsTracker: React.FC = () => {
             fetchData();
         } catch (err) {
             console.error('Error deleting lead:', err);
+            alert(`Could not delete record: ${(err as Error)?.message || 'Unknown error'}`);
         }
     };
 
@@ -370,6 +513,220 @@ export const LeadsTracker: React.FC = () => {
     const totalDP = filteredLeads.reduce((sum, l) => sum + (Number(l.down_payment) || 0), 0);
     const totalFullPayment = filteredLeads.reduce((sum, l) => sum + (Number(l.full_payment) || 0), 0);
     const totalPaidBalance = filteredLeads.reduce((sum, l) => sum + (Number(l.paid_balance) || 0), 0);
+
+    // Full-page Edit Record form
+    if (editingLead && editForm) {
+        const setField = <K extends keyof EditForm>(key: K, value: EditForm[K]) =>
+            setEditForm(prev => (prev ? { ...prev, [key]: value } : prev));
+        const inputCls = "w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm font-bold text-slate-900 focus:border-slate-800 focus:bg-white transition-all";
+        const labelCls = "text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1";
+        const moneyInput = (key: keyof EditForm) => (
+            <div className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-sm">₱</span>
+                <input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="any"
+                    className={cn(inputCls, "pl-8 tabular-nums")}
+                    placeholder="0"
+                    value={(editForm[key] as number) || ''}
+                    onChange={(e) => setField(key, (Number(e.target.value) || 0) as never)}
+                />
+            </div>
+        );
+        const previewLead = { ...editingLead, ...editForm, commission_amount: editForm.commission_amount || null };
+        const previewRate = workers.find(w => w.id === editForm.worker_id)?.commission_percentage ?? editingLead.worker?.commission_percentage ?? 0;
+
+        return (
+            <div className="max-w-3xl mx-auto space-y-4 animate-in fade-in duration-300">
+                <div className="flex items-center justify-between gap-3">
+                    <button
+                        type="button"
+                        onClick={closeEdit}
+                        className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-black hover:bg-white active:scale-95 transition-all"
+                    >
+                        <ArrowLeft className="w-4 h-4" />
+                        Back to Master List
+                    </button>
+                    {editingLead.paid_stamped_at && (
+                        <span className="px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
+                            Paid stamped
+                        </span>
+                    )}
+                </div>
+
+                <form
+                    onSubmit={(e) => { e.preventDefault(); saveEdit(); }}
+                    className="bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-sm p-4 sm:p-6 space-y-5"
+                >
+                    <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 bg-slate-100 rounded-xl flex items-center justify-center border border-slate-200 shrink-0">
+                            <Pencil className="w-5 h-5 text-slate-700" />
+                        </div>
+                        <div className="min-w-0">
+                            <h2 className="text-lg sm:text-xl font-black tracking-tight text-slate-900">Edit Record</h2>
+                            <p className="text-xs text-slate-500 font-semibold truncate">{editingLead.client_name}</p>
+                        </div>
+                    </div>
+
+                    <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="sm:col-span-2">
+                            <label className={labelCls}>Client Name *</label>
+                            <input type="text" required className={inputCls} value={editForm.client_name} onChange={(e) => setField('client_name', e.target.value)} />
+                        </div>
+                        <div className="sm:col-span-2">
+                            <label className={labelCls}>Contact Info</label>
+                            <input type="text" className={inputCls} value={editForm.contact_info} onChange={(e) => setField('contact_info', e.target.value)} />
+                        </div>
+                        <div>
+                            <label className={labelCls}>Employee</label>
+                            <select className={inputCls} value={editForm.worker_id} onChange={(e) => setField('worker_id', e.target.value)}>
+                                {!workers.some(w => w.id === editForm.worker_id) && (
+                                    <option value={editForm.worker_id}>{editingLead.worker?.name || 'Unknown'}</option>
+                                )}
+                                {workers.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+                            </select>
+                        </div>
+                        <div>
+                            <label className={labelCls}>Sales Consultant</label>
+                            <select className={inputCls} value={editForm.webdev_id} onChange={(e) => setField('webdev_id', e.target.value)}>
+                                <option value="">Unassigned</option>
+                                {editForm.webdev_id && !workers.some(w => w.id === editForm.webdev_id) && (
+                                    <option value={editForm.webdev_id}>{editingLead.webdev?.name || 'Unknown'}</option>
+                                )}
+                                {workers.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+                            </select>
+                        </div>
+                        <div>
+                            <label className={labelCls}>Month</label>
+                            <select className={inputCls} value={editForm.month} onChange={(e) => setField('month', e.target.value)}>
+                                {MONTHS.map(m => <option key={m} value={m}>{m}</option>)}
+                            </select>
+                        </div>
+                        <div>
+                            <label className={labelCls}>Package Price</label>
+                            {moneyInput('deal_value')}
+                        </div>
+                    </section>
+
+                    <section>
+                        <label className={labelCls}>Payment Status</label>
+                        <div className="grid grid-cols-3 gap-2">
+                            {([
+                                { value: 'Fully Paid', label: 'Fully Paid', active: 'bg-emerald-600 text-white border-emerald-600', inactive: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+                                { value: 'Downpayment Only', label: 'Downpayment', active: 'bg-blue-600 text-white border-blue-600', inactive: 'bg-blue-50 text-blue-800 border-blue-200' },
+                                { value: 'Cancelled Project', label: 'Cancelled', active: 'bg-rose-600 text-white border-rose-600', inactive: 'bg-rose-50 text-rose-800 border-rose-200' },
+                            ] as const).map(opt => (
+                                <button
+                                    key={opt.value}
+                                    type="button"
+                                    onClick={() => setField('payment_status', opt.value)}
+                                    className={cn(
+                                        "py-2.5 px-1 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide border transition-all text-center",
+                                        editForm.payment_status === opt.value ? opt.active : opt.inactive
+                                    )}
+                                >
+                                    {opt.label}
+                                </button>
+                            ))}
+                        </div>
+                    </section>
+
+                    <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {([
+                            ['Downpayment', 'down_payment', 'down_payment_date'],
+                            ['Full Payment', 'full_payment', 'full_payment_date'],
+                            ['Paid Balance', 'paid_balance', 'paid_balance_date'],
+                        ] as const).map(([title, amountKey, dateKey]) => (
+                            <div key={amountKey} className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                                <p className="text-[10px] font-black uppercase tracking-wider text-slate-600">{title}</p>
+                                <div className="grid grid-cols-1 gap-2">
+                                    <div>
+                                        <label className={labelCls}>Amount</label>
+                                        {moneyInput(amountKey)}
+                                    </div>
+                                    <div>
+                                        <label className={labelCls}>Date</label>
+                                        <input type="date" className={cn(inputCls, "bg-white")} value={editForm[dateKey]} onChange={(e) => setField(dateKey, e.target.value)} />
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </section>
+
+                    <section className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label className={labelCls}>Tip</label>
+                            {moneyInput('tip')}
+                        </div>
+                        <div>
+                            <label className={labelCls}>Commission Amount</label>
+                            {moneyInput('commission_amount')}
+                        </div>
+                        <div className="col-span-2 sm:col-span-1">
+                            <label className={labelCls}>Commission Rate (%)</label>
+                            <input
+                                type="number"
+                                inputMode="decimal"
+                                min={0}
+                                max={100}
+                                step="any"
+                                className={cn(inputCls, "tabular-nums")}
+                                value={editForm.commission_rate || ''}
+                                placeholder="0"
+                                onChange={(e) => setField('commission_rate', Number(e.target.value) || 0)}
+                            />
+                        </div>
+                        <div>
+                            <label className={labelCls}>Branch Monthly Price</label>
+                            {moneyInput('branch_monthly_price')}
+                        </div>
+                        <div>
+                            <label className={labelCls}>No. of Branch</label>
+                            <input type="number" inputMode="numeric" min={0} step="1" className={cn(inputCls, "tabular-nums")} placeholder="0" value={editForm.number_of_branch || ''} onChange={(e) => setField('number_of_branch', Number(e.target.value) || 0)} />
+                        </div>
+                        <div className="col-span-2 sm:col-span-1">
+                            <label className={labelCls}>Added Staff Accounts</label>
+                            <input type="number" inputMode="numeric" min={0} step="1" className={cn(inputCls, "tabular-nums")} placeholder="0" value={editForm.added_staff_accounts || ''} onChange={(e) => setField('added_staff_accounts', Number(e.target.value) || 0)} />
+                        </div>
+                    </section>
+
+                    <div className="grid grid-cols-2 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
+                        <div>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Balance</span>
+                            <span className="font-black text-rose-600 tabular-nums text-sm">₱{Number(dealBalance(previewLead, previewRate)).toLocaleString()}</span>
+                        </div>
+                        <div>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Commission</span>
+                            <span className="font-black text-emerald-600 tabular-nums text-sm">₱{Number(dealCommission(previewLead, previewRate)).toLocaleString()}</span>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+                        <button
+                            type="button"
+                            onClick={closeEdit}
+                            className="w-full sm:w-auto px-5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={isSavingEdit || !online}
+                            title={online ? undefined : OFFLINE_WRITE_MESSAGE}
+                            className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-slate-900 hover:bg-black text-white rounded-xl font-bold uppercase tracking-wider text-xs transition-all shadow-md disabled:opacity-50 active:scale-98"
+                        >
+                            {isSavingEdit
+                                ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                : <Save className="w-4 h-4" />}
+                            Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        );
+    }
 
     // Modal Close Deal
     if (closingLead) {
@@ -507,7 +864,8 @@ export const LeadsTracker: React.FC = () => {
                     <div className="flex flex-col gap-2 mt-4">
                         <button
                             onClick={() => handleCloseDeal(formData.deal_value)}
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || !online}
+                            title={online ? undefined : OFFLINE_WRITE_MESSAGE}
                             className="w-full py-3.5 bg-slate-900 hover:bg-black text-white rounded-xl font-bold uppercase tracking-wider text-xs transition-all shadow-md disabled:opacity-50 active:scale-98"
                         >
                             Confirm Deal
@@ -970,12 +1328,20 @@ export const LeadsTracker: React.FC = () => {
                                             <div className="flex items-center gap-1.5">
                                                 {lead.status === 'pending' && (
                                                     <button
-                                                        onClick={() => setClosingLead(lead)}
+                                                        onClick={() => openCloseDeal(lead)}
                                                         className="px-3 py-1.5 bg-slate-900 hover:bg-black text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-xs active:scale-95"
                                                     >
                                                         Close
                                                     </button>
                                                 )}
+                                                <button
+                                                    onClick={() => openEdit(lead)}
+                                                    title="Edit Record"
+                                                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-100 active:scale-95"
+                                                >
+                                                    <Pencil className="w-3.5 h-3.5" />
+                                                    Edit
+                                                </button>
                                                 <button
                                                     onClick={() => toggleHideLead(lead)}
                                                     title={lead.is_hidden ? "Unhide" : "Hide Record"}
@@ -1096,15 +1462,24 @@ export const LeadsTracker: React.FC = () => {
                                                 {new Date(lead.created_at).toLocaleDateString()}
                                             </td>
                                             <td className="px-2 py-2 text-center">
-                                                <button
-                                                    onClick={() => (lead.is_hidden ? toggleHideLead(lead) : toggleCheck(lead.id))}
-                                                    className={cn(
-                                                        "w-4 h-4 rounded border flex items-center justify-center mx-auto",
-                                                        checkedLeads.has(lead.id) ? "bg-emerald-600 border-emerald-600 text-white" : "border-slate-300"
-                                                    )}
-                                                >
-                                                    {checkedLeads.has(lead.id) && <CheckCircle2 className="w-3 h-3" />}
-                                                </button>
+                                                <div className="flex items-center justify-center gap-2">
+                                                    <button
+                                                        onClick={() => openEdit(lead)}
+                                                        title="Edit Record"
+                                                        className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 active:scale-95"
+                                                    >
+                                                        <Pencil className="w-3.5 h-3.5" />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => (lead.is_hidden ? toggleHideLead(lead) : toggleCheck(lead.id))}
+                                                        className={cn(
+                                                            "w-5 h-5 rounded border flex items-center justify-center",
+                                                            checkedLeads.has(lead.id) ? "bg-emerald-600 border-emerald-600 text-white" : "border-slate-300"
+                                                        )}
+                                                    >
+                                                        {checkedLeads.has(lead.id) && <CheckCircle2 className="w-3 h-3" />}
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}
@@ -1148,7 +1523,7 @@ export const LeadsTracker: React.FC = () => {
                                 <th className="px-3 py-2.5 border-r border-slate-200 text-center text-slate-700">Added Staff Accounts</th>
                                 <th className="px-3 py-2.5 border-r border-slate-200 text-center w-14">Proof</th>
                                 <th className="px-3 py-2.5 border-r border-slate-200 text-center w-14">Done</th>
-                                <th className="px-3 py-2.5 text-right w-24">Actions</th>
+                                <th className="px-3 py-2.5 text-right w-32 sticky right-0 z-10 bg-slate-100 border-l border-slate-200">Actions</th>
                             </tr>
                         </thead>
 
@@ -1157,14 +1532,14 @@ export const LeadsTracker: React.FC = () => {
                             {loading ? (
                                 [1, 2, 3, 4, 5].map(i => (
                                     <tr key={i} className="animate-pulse">
-                                        <td colSpan={15} className="px-4 py-4 bg-slate-50/50">
+                                        <td colSpan={22} className="px-4 py-4 bg-slate-50/50">
                                             <div className="h-4 bg-slate-200 rounded-full w-full" />
                                         </td>
                                     </tr>
                                 ))
                             ) : filteredLeads.length === 0 ? (
                                 <tr>
-                                    <td colSpan={15} className="px-6 py-16 text-center bg-white">
+                                    <td colSpan={22} className="px-6 py-16 text-center bg-white">
                                         <div className="max-w-xs mx-auto space-y-2">
                                             <AlertCircle className="w-8 h-8 text-slate-300 mx-auto" />
                                             <p className="text-slate-800 font-bold text-sm">
@@ -1436,16 +1811,24 @@ export const LeadsTracker: React.FC = () => {
                                             </td>
 
                                             {/* 15. Row Actions */}
-                                            <td className="px-3 py-2 text-right whitespace-nowrap">
+                                            <td className="px-3 py-2 text-right whitespace-nowrap sticky right-0 z-10 bg-white/95 backdrop-blur-sm border-l border-slate-200 shadow-[-4px_0_8px_-6px_rgba(0,0,0,0.25)]">
                                                 <div className="flex items-center justify-end gap-1">
                                                     {lead.status === 'pending' && (
                                                         <button
-                                                            onClick={() => setClosingLead(lead)}
+                                                            onClick={() => openCloseDeal(lead)}
                                                             className="px-2.5 py-1 bg-slate-900 hover:bg-black text-white text-[10px] font-bold uppercase tracking-wider rounded-lg shadow-xs active:scale-95"
                                                         >
                                                             Close
                                                         </button>
                                                     )}
+                                                    <button
+                                                        onClick={() => openEdit(lead)}
+                                                        title="Edit Record"
+                                                        className="flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 bg-white text-slate-700 text-[10px] font-bold uppercase tracking-wider hover:border-slate-400 hover:text-black transition-colors"
+                                                    >
+                                                        <Pencil className="w-3 h-3" />
+                                                        Edit
+                                                    </button>
                                                     <button
                                                         onClick={() => toggleHideLead(lead)}
                                                         title={lead.is_hidden ? "Unhide" : "Hide Record"}
@@ -1513,9 +1896,10 @@ export const LeadsTracker: React.FC = () => {
                                     <td className="px-3 py-3 border-r border-slate-300 text-right tabular-nums text-emerald-700 font-black bg-emerald-50/50">
                                         ₱{totalCommission.toLocaleString()}
                                     </td>
-                                    <td className="px-3 py-3 border-r border-slate-300"></td>
-                                    <td className="px-3 py-3 border-r border-slate-300"></td>
-                                    <td className="px-3 py-3"></td>
+                                    {Array.from({ length: 9 }).map((_, i) => (
+                                        <td key={i} className="px-3 py-3 border-r border-slate-300"></td>
+                                    ))}
+                                    <td className="px-3 py-3 sticky right-0 z-10 bg-slate-100 border-l border-slate-300"></td>
                                 </tr>
                             )}
                         </tbody>

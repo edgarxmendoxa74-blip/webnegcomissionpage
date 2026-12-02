@@ -311,7 +311,7 @@ export const MasterAuditPanel: React.FC = () => {
                         aria-label="Account"
                         value={workerId}
                         onChange={(e) => setWorkerId(e.target.value)}
-                        className="px-3 py-2 bg-white border border-zinc-200 rounded-xl text-xs font-bold uppercase tracking-wider outline-none focus:border-black"
+                        className="w-full sm:w-auto max-w-full px-3 py-2 bg-white border border-zinc-200 rounded-xl text-xs font-bold uppercase tracking-wider outline-none focus:border-black"
                     >
                         <option value="all">All accounts</option>
                         {workers.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}

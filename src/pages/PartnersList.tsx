@@ -31,7 +31,7 @@ export function PartnersList() {
   const [selected, setSelected]           = useState<PartnerApplication | null>(null);
   const [updatingId, setUpdatingId]       = useState<string | null>(null);
   const [newCount, setNewCount]           = useState(0);
-  const [viewMode, setViewMode]           = useState<ViewMode>('grid');
+  const [viewMode, setViewMode]           = useState<ViewMode>('sheet');
   const [deleteTarget, setDeleteTarget]   = useState<PartnerApplication | null>(null);
   const [isDeleting, setIsDeleting]       = useState(false);
   const [deleteError, setDeleteError]     = useState<string | null>(null);
@@ -258,19 +258,8 @@ export function PartnersList() {
             <Download className="w-4 h-4" />
             Export CSV
           </motion.button>
-          {/* Grid / Sheet toggle */}
+          {/* Sheet / Grid toggle */}
           <div className="flex items-center rounded-lg border border-zinc-200 dark:border-zinc-700 overflow-hidden shrink-0">
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold transition-all ${
-                viewMode === 'grid'
-                  ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
-                  : 'bg-white dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-700'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              Grid
-            </button>
             <button
               onClick={() => setViewMode('sheet')}
               className={`flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold transition-all ${
@@ -281,6 +270,17 @@ export function PartnersList() {
             >
               <List className="w-3.5 h-3.5" />
               Sheet
+            </button>
+            <button
+              onClick={() => setViewMode('grid')}
+              className={`flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold transition-all ${
+                viewMode === 'grid'
+                  ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
+                  : 'bg-white dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-700'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              Grid
             </button>
           </div>
         </div>
@@ -313,7 +313,7 @@ export function PartnersList() {
         </div>
       ) : viewMode === 'grid' ? (
         /* ── GRID VIEW ── */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
           <AnimatePresence>
             {filtered.map((partner, idx) => {
               const st = (partner.status || 'pending') as keyof typeof STATUS_CONFIG;
@@ -334,65 +334,65 @@ export function PartnersList() {
                   }`}
                 >
                   {st === 'pending' && (
-                    <div className="bg-amber-500 px-4 py-1.5 flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-white" />
-                      <span className="text-xs font-black text-white uppercase tracking-widest">New — Awaiting Review</span>
+                    <div className="bg-amber-500 px-3 py-1 flex items-center gap-1.5">
+                      <Clock className="w-3 h-3 text-white shrink-0" />
+                      <span className="text-[10px] font-black text-white uppercase tracking-wider truncate"><span className="sm:hidden">New</span><span className="hidden sm:inline">New — Awaiting Review</span></span>
                     </div>
                   )}
 
-                  <div className="h-36 bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-700 dark:to-zinc-800 flex items-center justify-center overflow-hidden">
+                  <div className="h-20 sm:h-28 bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-700 dark:to-zinc-800 flex items-center justify-center overflow-hidden">
                     {partner.profile_picture_url ? (
                       <img src={partner.profile_picture_url} alt={partner.full_name} className="w-full h-full object-cover" />
                     ) : (
-                      <User className="w-14 h-14 text-zinc-400" />
+                      <User className="w-10 h-10 text-zinc-400" />
                     )}
                   </div>
 
-                  <div className="p-5 space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="text-base font-black text-zinc-900 dark:text-white leading-tight">{partner.full_name}</h3>
+                  <div className="p-3 space-y-2">
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-black truncate text-zinc-900 dark:text-white leading-tight">{partner.full_name}</h3>
                         <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                           <Building2 className="w-3 h-3" />
                           {partner.business_name}
                         </div>
                       </div>
-                      <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ${cfg.bg} ${cfg.text}`}>
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 self-start ${cfg.bg} ${cfg.text}`}>
                         <StatusIcon className="w-3 h-3" />
                         {cfg.label}
                       </span>
                     </div>
 
-                    <div className="space-y-1 text-xs text-zinc-500 dark:text-zinc-400">
-                      <div className="flex items-center gap-1.5"><Mail className="w-3.5 h-3.5" /><span className="truncate">{partner.email}</span></div>
-                      <div className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5" />{partner.mobile_number}</div>
-                      <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /><span className="truncate">{partner.business_address}</span></div>
+                    <div className="space-y-1 text-[11px] text-zinc-500 dark:text-zinc-400 min-w-0">
+                      <div className="flex items-center gap-1.5"><Mail className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{partner.email}</span></div>
+                      <div className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{partner.mobile_number}</span></div>
+                      <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{partner.business_address}</span></div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-700">
                       <div>
                         <p className="text-[10px] text-zinc-400 font-bold uppercase">Offered</p>
-                        <p className="text-sm font-black text-[#E8191A]">₱{partner.offered_price.toLocaleString()}</p>
+                        <p className="text-xs sm:text-sm font-black text-[#E8191A] truncate">₱{partner.offered_price.toLocaleString()}</p>
                       </div>
                       <div>
                         <p className="text-[10px] text-zinc-400 font-bold uppercase">Markup</p>
-                        <p className="text-sm font-black text-green-600 dark:text-green-400">₱{partner.markup.toLocaleString()}</p>
+                        <p className="text-xs sm:text-sm font-black text-green-600 dark:text-green-400 truncate">₱{partner.markup.toLocaleString()}</p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-700">
+                    <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-zinc-100 dark:border-zinc-700">
                       {st !== 'approved' && (
                         <motion.button whileTap={{ scale: 0.95 }}
                           onClick={() => handleStatusChange(partner.id!, 'approved')}
                           disabled={updatingId === partner.id}
-                          className="flex-1 py-1.5 bg-green-500 hover:bg-green-600 text-white rounded-lg font-bold text-xs transition-all disabled:opacity-50"
+                          className="flex-1 min-w-[4.5rem] py-1.5 bg-green-500 hover:bg-green-600 text-white rounded-lg font-bold text-xs transition-all disabled:opacity-50"
                         >✓ Approve</motion.button>
                       )}
                       {st !== 'rejected' && (
                         <motion.button whileTap={{ scale: 0.95 }}
                           onClick={() => handleStatusChange(partner.id!, 'rejected')}
                           disabled={updatingId === partner.id}
-                          className="flex-1 py-1.5 bg-red-100 hover:bg-red-200 dark:bg-red-900/30 dark:hover:bg-red-900/50 text-red-700 dark:text-red-400 rounded-lg font-bold text-xs transition-all disabled:opacity-50"
+                          className="flex-1 min-w-[4.5rem] py-1.5 bg-red-100 hover:bg-red-200 dark:bg-red-900/30 dark:hover:bg-red-900/50 text-red-700 dark:text-red-400 rounded-lg font-bold text-xs transition-all disabled:opacity-50"
                         >✕ Reject</motion.button>
                       )}
                       <motion.button whileTap={{ scale: 0.95 }} onClick={() => setSelected(partner)}
@@ -417,17 +417,17 @@ export function PartnersList() {
         /* ── SHEET VIEW ── */
         <div className="bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[900px]">
+            <table className="w-full text-sm min-w-[860px]">
               <thead>
                 <tr className="bg-zinc-50 dark:bg-zinc-700/50 border-b border-zinc-200 dark:border-zinc-700">
-                  <th className="px-4 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Partner</th>
-                  <th className="px-4 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Email</th>
-                  <th className="px-4 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Mobile</th>
-                  <th className="px-4 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Address</th>
-                  <th className="px-4 py-3 text-right text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Offered</th>
-                  <th className="px-4 py-3 text-right text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Markup</th>
-                  <th className="px-4 py-3 text-center text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Status</th>
-                  <th className="px-4 py-3 text-center text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Actions</th>
+                  <th className="px-3 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Partner</th>
+                  <th className="px-3 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Email</th>
+                  <th className="px-3 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Mobile</th>
+                  <th className="px-3 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Address</th>
+                  <th className="px-3 py-3 text-right text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Offered</th>
+                  <th className="px-3 py-3 text-right text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Markup</th>
+                  <th className="px-3 py-3 text-center text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Status</th>
+                  <th className="sticky lg:static right-0 z-10 bg-zinc-50 dark:bg-zinc-800 lg:bg-transparent lg:shadow-none px-3 py-3 text-center text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400 shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.15)]">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -447,7 +447,7 @@ export function PartnersList() {
                         }`}
                       >
                         {/* name + photo */}
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-3">
                           <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-full overflow-hidden bg-zinc-200 dark:bg-zinc-700 shrink-0">
                               {partner.profile_picture_url ? (
@@ -459,24 +459,24 @@ export function PartnersList() {
                               )}
                             </div>
                             <div>
-                              <p className="font-black text-zinc-900 dark:text-white text-sm leading-tight">{partner.full_name}</p>
+                              <p className="font-black text-zinc-900 dark:text-white text-sm leading-tight whitespace-nowrap">{partner.full_name}</p>
                               <p className="text-xs text-zinc-400 truncate max-w-[140px]">{partner.business_name}</p>
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400 max-w-[160px] truncate">{partner.email}</td>
-                        <td className="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400 whitespace-nowrap">{partner.mobile_number}</td>
-                        <td className="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400 max-w-[160px] truncate">{partner.business_address}</td>
-                        <td className="px-4 py-3 text-right font-black text-[#E8191A] whitespace-nowrap">₱{partner.offered_price.toLocaleString()}</td>
-                        <td className="px-4 py-3 text-right font-black text-green-600 dark:text-green-400 whitespace-nowrap">₱{partner.markup.toLocaleString()}</td>
-                        <td className="px-4 py-3 text-center">
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${cfg.bg} ${cfg.text}`}>
+                        <td className="px-3 py-3 text-xs text-zinc-600 dark:text-zinc-400"><div className="max-w-[150px] truncate" title={partner.email}>{partner.email}</div></td>
+                        <td className="px-3 py-3 text-xs text-zinc-600 dark:text-zinc-400 whitespace-nowrap">{partner.mobile_number}</td>
+                        <td className="px-3 py-3 text-xs text-zinc-600 dark:text-zinc-400"><div className="max-w-[110px] truncate" title={partner.business_address}>{partner.business_address}</div></td>
+                        <td className="px-3 py-3 text-right font-black text-[#E8191A] whitespace-nowrap">₱{partner.offered_price.toLocaleString()}</td>
+                        <td className="px-3 py-3 text-right font-black text-green-600 dark:text-green-400 whitespace-nowrap">₱{partner.markup.toLocaleString()}</td>
+                        <td className="px-3 py-3 text-center">
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${cfg.bg} ${cfg.text}`}>
                             <StatusIcon className="w-3 h-3" />
                             {cfg.label}
                           </span>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center justify-center gap-1.5">
+                        <td className="sticky lg:static right-0 bg-white dark:bg-zinc-800 lg:bg-transparent px-3 py-3 shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.15)] lg:shadow-none">
+                          <div className="flex items-center justify-center gap-1">
                             {st !== 'approved' && (
                               <button onClick={() => handleStatusChange(partner.id!, 'approved')}
                                 disabled={updatingId === partner.id}

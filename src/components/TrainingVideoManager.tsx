@@ -249,8 +249,8 @@ export const TrainingVideoManager: React.FC<TrainingVideoManagerProps> = ({
                                     : 'bg-white text-zinc-700 border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50'
                             }`}
                         >
-                            <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold">Module {num}</span>
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                                <span className="text-xs font-bold whitespace-nowrap">Module {num}</span>
                                 {hasUrl
                                     ? <span className="text-[9px] font-bold text-emerald-500">● Live</span>
                                     : <span className="text-[9px] font-bold text-zinc-400">○ Empty</span>

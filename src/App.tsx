@@ -24,6 +24,7 @@ import { PartnersList } from './pages/PartnersList';
 import { CertificateGenerator } from './pages/CertificateGenerator';
 import { QuotationGenerator } from './pages/QuotationGenerator';
 import { MonthlySubscriptions } from './pages/MonthlySubscriptions';
+import { OfflineBanner } from './components/OfflineBanner';
 import { motion, AnimatePresence } from 'framer-motion';
 
 function AppContent() {
@@ -80,7 +81,7 @@ function AppContent() {
         return (
           <div className="flex flex-col items-center justify-center min-h-[50vh] text-muted-foreground text-center">
             <div className="bg-accent/50 p-6 rounded-full mb-4">
-              <span className="text-4xl" role="img" aria-label="Under Construction">ðŸš§</span>
+              <span className="text-4xl" role="img" aria-label="Under Construction">🚧</span>
             </div>
             <h2 className="text-xl font-bold text-foreground">Page Under Construction</h2>
             <p className="max-w-xs">We're working hard to bring the {activeTab} feature to life!</p>
@@ -578,6 +579,7 @@ if (isPartnerAdmin) {
   return (
     <AuthProvider>
       <AppContent />
+      <OfflineBanner />
     </AuthProvider>
   );
 }

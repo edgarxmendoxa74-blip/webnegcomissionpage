@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Lock, AlertCircle, Loader2, User, Eye, EyeOff, CheckCircle, PartyPopper, ArrowLeft, Check, Fingerprint } from 'lucide-react';
+import { Lock, AlertCircle, Loader2, User, Eye, EyeOff, CheckCircle, PartyPopper, ArrowLeft, Check } from 'lucide-react';
 import { LogoMark } from '../components/Logo';
-import { authenticateWithBiometrics, isBiometricsAvailable } from '../lib/biometrics';
 
 const OWNER_EMAIL = 'owner@webnegosyo.com';
 const REMEMBER_KEY = 'webnegosyo.remember';
@@ -48,30 +47,9 @@ export const LoginPage: React.FC = () => {
     const [name, setName] = useState('');
     const [gcash, setGcash] = useState('');
     const [loading, setLoading] = useState(false);
-    const [biometricLoading, setBiometricLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [showPassword, setShowPassword] = useState(false);
     const [showSuccessModal, setShowSuccessModal] = useState(false);
-
-    const handleBiometricLogin = async () => {
-        setError(null);
-        setBiometricLoading(true);
-        try {
-            const isAvail = await isBiometricsAvailable();
-            if (!isAvail) {
-                setError('Biometric sensor / fingerprint is not available on this browser/device.');
-                return;
-            }
-
-            const targetUser = username.trim() || undefined;
-            await authenticateWithBiometrics(targetUser);
-            // Supabase session restored via authenticateWithBiometrics, AuthContext listener will handle redirect
-        } catch (err: any) {
-            setError(err?.message || 'Fingerprint sign in failed');
-        } finally {
-            setBiometricLoading(false);
-        }
-    };
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -224,46 +202,26 @@ export const LoginPage: React.FC = () => {
                     <div className="flex flex-col items-center text-center mb-8 sm:mb-14">
                         <LogoMark className="h-16 sm:h-24 w-auto text-ink mb-4 sm:mb-6" />
                         <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-ink mb-3">WebNegosyo</h1>
-                        <p className="text-zinc-400 text-[9px] sm:text-xs font-black uppercase tracking-[0.2em] sm:tracking-[0.4em]">Management for Commissions</p>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6">
-                        <motion.button
-                            whileHover={{ y: -8, scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
+                    <div className="flex items-center justify-center gap-6 sm:gap-10">
+                        <button
+                            type="button"
                             onClick={() => setPortal('owner')}
-                            className="bg-ink p-5 sm:p-10 rounded-[2rem] sm:rounded-[3rem] text-center md:text-left group transition-all shadow-2xl shadow-black/20 cursor-pointer"
+                            className="text-sm sm:text-base font-black uppercase tracking-[0.25em] text-ink hover:text-zinc-500 transition-colors"
                         >
-                            <div className="w-11 h-11 sm:w-16 sm:h-16 bg-white/10 rounded-2xl flex items-center justify-center mb-4 sm:mb-8 mx-auto md:mx-0 group-hover:bg-white group-hover:text-black transition-colors">
-                                <Lock className="w-5 h-5 sm:w-8 sm:h-8 text-white group-hover:text-black" />
-                            </div>
-                            <h3 className="text-xl sm:text-3xl font-black text-white uppercase italic tracking-tighter mb-1 sm:mb-2">Admin Entrance</h3>
-                            <p className="text-zinc-500 text-[10px] font-bold uppercase tracking-widest leading-relaxed">
-                                Administrative controls, team management, and global financial oversight.
-                            </p>
-                        </motion.button>
-
-                        <motion.button
-                            whileHover={{ y: -8, scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
+                            Admin
+                        </button>
+                        <span className="w-px h-5 bg-zinc-300" aria-hidden="true" />
+                        <button
+                            type="button"
                             onClick={() => setPortal('employee')}
-                            className="bg-white border border-zinc-200 p-5 sm:p-10 rounded-[2rem] sm:rounded-[3rem] text-center md:text-left group transition-all shadow-xl shadow-black/5 cursor-pointer"
+                            className="text-sm sm:text-base font-black uppercase tracking-[0.25em] text-zinc-500 hover:text-ink transition-colors"
                         >
-                            <div className="w-11 h-11 sm:w-16 sm:h-16 bg-zinc-50 rounded-2xl flex items-center justify-center mb-4 sm:mb-8 mx-auto md:mx-0 group-hover:bg-black transition-colors">
-                                <User className="w-5 h-5 sm:w-8 sm:h-8 text-black group-hover:text-white" />
-                            </div>
-                            <h3 className="text-xl sm:text-3xl font-black text-black uppercase italic tracking-tighter mb-1 sm:mb-2">Employee Portal</h3>
-                            <p className="text-zinc-400 text-[10px] font-bold uppercase tracking-widest leading-relaxed">
-                                Personal client management, track commissions, and log project progress.
-                            </p>
-                        </motion.button>
+                            Employee
+                        </button>
                     </div>
 
-                    <div className="mt-10 sm:mt-20 text-center">
-                        <p className="text-zinc-500 text-[11px] font-black uppercase tracking-[0.3em]">
-                            All Rights Reserved WebNegosyo 2026
-                        </p>
-                    </div>
                 </div>
             </div>
         );
@@ -276,7 +234,7 @@ export const LoginPage: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 className="w-full max-w-md"
             >
-                <div className="bg-white border border-zinc-200 rounded-[3rem] p-10 sm:p-12 shadow-2xl shadow-black/5 relative">
+                <div className="bg-white border border-zinc-200  p-10 sm:p-12 shadow-2xl shadow-black/5 relative">
                     <button
                         type="button"
                         title="Back to portal selection"
@@ -296,9 +254,6 @@ export const LoginPage: React.FC = () => {
                         <h1 className="text-3xl font-extrabold tracking-tight text-ink mb-2">
                             {isRegistering ? 'Join Team' : portal === 'owner' ? 'Admin Login' : 'Agent Access'}
                         </h1>
-                        <p className="text-zinc-400 text-[8px] font-black uppercase tracking-[0.3em]">
-                            {portal === 'owner' ? 'Administrative Suite' : 'Sales Representative Portal'}
-                        </p>
                     </div>
 
                     <form onSubmit={isRegistering ? handleRegister : handleLogin} className="space-y-6" autoComplete="on">
@@ -426,7 +381,7 @@ export const LoginPage: React.FC = () => {
                         )}
 
                         <button
-                            disabled={loading || biometricLoading}
+                            disabled={loading}
                             type="submit"
                             className="w-full h-16 bg-ink text-white rounded-full font-black uppercase tracking-[0.2em] text-[10px] hover:shadow-2xl hover:shadow-black/20 transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
                         >
@@ -437,31 +392,6 @@ export const LoginPage: React.FC = () => {
                             )}
                         </button>
 
-                        {portal === 'employee' && !isRegistering && (
-                            <div className="pt-2 space-y-3">
-                                <div className="relative flex py-1 items-center">
-                                    <div className="flex-grow border-t border-zinc-200"></div>
-                                    <span className="flex-shrink mx-3 text-[9px] font-black text-zinc-400 uppercase tracking-widest">or quick sign in</span>
-                                    <div className="flex-grow border-t border-zinc-200"></div>
-                                </div>
-
-                                <button
-                                    type="button"
-                                    disabled={loading || biometricLoading}
-                                    onClick={handleBiometricLogin}
-                                    className="w-full h-14 bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 hover:from-emerald-500 hover:to-teal-600 text-white rounded-full font-black uppercase tracking-[0.2em] text-[10px] shadow-lg shadow-emerald-600/20 hover:shadow-emerald-600/30 transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2.5"
-                                >
-                                    {biometricLoading ? (
-                                        <Loader2 className="w-5 h-5 animate-spin" />
-                                    ) : (
-                                        <>
-                                            <Fingerprint className="w-5 h-5" />
-                                            <span>Sign In with Fingerprint</span>
-                                        </>
-                                    )}
-                                </button>
-                            </div>
-                        )}
                     </form>
 
                     {portal !== 'owner' && (
@@ -475,6 +405,7 @@ export const LoginPage: React.FC = () => {
                         </div>
                     )}
                 </div>
+
 
                 <div className="mt-12 text-center pb-8">
                     <p className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.3em]">
@@ -500,7 +431,7 @@ export const LoginPage: React.FC = () => {
                             initial={{ opacity: 0, scale: 0.9, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                            className="relative w-full max-w-sm bg-white rounded-[3rem] p-10 text-center shadow-2xl overflow-hidden"
+                            className="relative w-full max-w-sm bg-white  p-10 text-center shadow-2xl overflow-hidden"
                         >
                             <div className="absolute top-0 left-0 w-full h-2 bg-black" />
 
@@ -509,9 +440,9 @@ export const LoginPage: React.FC = () => {
                                     initial={{ scale: 0 }}
                                     animate={{ scale: 1 }}
                                     transition={{ type: "spring", damping: 12, delay: 0.2 }}
-                                    className="w-24 h-24 bg-green-50 rounded-[2.5rem] flex items-center justify-center mx-auto"
+                                    className="mx-auto"
                                 >
-                                    <CheckCircle className="w-12 h-12 text-green-500" />
+                                    <CheckCircle className="w-16 h-16 sm:w-20 sm:h-20 text-green-500" />
                                 </motion.div>
                                 <motion.div
                                     animate={{
@@ -523,9 +454,9 @@ export const LoginPage: React.FC = () => {
                                         repeat: Infinity,
                                         repeatDelay: 1
                                     }}
-                                    className="absolute -top-2 -right-2 w-12 h-12 bg-black text-white rounded-2xl flex items-center justify-center shadow-lg"
+                                    className="absolute -top-2 -right-2"
                                 >
-                                    <PartyPopper className="w-6 h-6" />
+                                    <PartyPopper className="w-8 h-8 text-black" />
                                 </motion.div>
                             </div>
 

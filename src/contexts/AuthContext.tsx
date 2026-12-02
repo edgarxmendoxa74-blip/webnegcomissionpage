@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+import { supabase, getStoredUser, clearStoredSession } from '../lib/supabase';
+import { clearOfflineCache, isOffline } from '../lib/offlineCache';
 
 interface AuthContextType {
     user: User | null;
@@ -20,8 +21,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     useEffect(() => {
         // Check active sessions and sets relevant state
         supabase.auth.getSession().then(({ data: { session } }) => {
-            setUser(session?.user ?? null);
-            if (session?.user) fetchProfile(session.user.id);
+            // Offline, an expired token can't be refreshed; keep the stored user for read-only use.
+            const currentUser = session?.user ?? (isOffline() ? getStoredUser() : null);
+            setUser(currentUser);
+            if (currentUser) fetchProfile(currentUser.id);
             else setLoading(false);
         }).catch((err) => {
             console.error('getSession failed:', err);
@@ -29,7 +32,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         });
 
         // Listen for changes on auth state (sign in, sign out, etc.)
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+            if (!session && event !== 'SIGNED_OUT' && isOffline()) return;
             setUser(session?.user ?? null);
             if (session?.user) fetchProfile(session.user.id);
             else {
@@ -49,7 +53,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 .eq('user_id', userId)
                 .maybeSingle();
 
-            if (error) {
+            if (error && isOffline()) {
+                // No saved copy of this profile yet; they need to log in online first.
+                setUser(null);
+                setProfile(null);
+            } else if (error) {
                 console.error('Error fetching profile:', error);
                 setProfile({ is_owner: true });
             } else if (!data) {
@@ -65,7 +73,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     const signOut = async () => {
-        await supabase.auth.signOut();
+        const offline = isOffline();
+        await supabase.auth.signOut().catch(() => undefined);
+        await clearOfflineCache();
+        if (offline) {
+            clearStoredSession();
+            setUser(null);
+            setProfile(null);
+        }
     };
 
     const value = {
