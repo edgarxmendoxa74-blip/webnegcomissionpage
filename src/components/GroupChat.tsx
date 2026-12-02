@@ -386,7 +386,15 @@ export const GroupChat: React.FC = () => {
         }
     };
 
-    const deleteMsg = async (id: string) => { await supabase.from('chat_messages').delete().eq('id', id); };
+    const deleteMsg = async (id: string) => {
+        if (!confirm('Delete this message?')) return;
+        const { error } = await supabase.from('chat_messages').delete().eq('id', id);
+        if (error) {
+            alert('Hindi ma-delete ang message: ' + error.message);
+            return;
+        }
+        setMessages((prev) => prev.filter((m) => m.id !== id));
+    };
     const isOwn = (msg: ChatMessage) => msg.sender_id === profile?.id;
 
     // ── Edit message state ──
@@ -406,8 +414,14 @@ export const GroupChat: React.FC = () => {
     };
 
     const saveEdit = async (id: string) => {
-        if (!editingText.trim()) return;
-        await supabase.from('chat_messages').update({ content: editingText.trim() }).eq('id', id);
+        const nextText = editingText.trim();
+        if (!nextText) return;
+        const { error } = await supabase.from('chat_messages').update({ content: nextText }).eq('id', id);
+        if (error) {
+            alert('Hindi ma-edit ang message: ' + error.message);
+            return;
+        }
+        setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, content: nextText } : m)));
         setEditingMsgId(null);
         setEditingText('');
     };
@@ -593,24 +607,28 @@ export const GroupChat: React.FC = () => {
 
                                             {/* Time + edit + delete */}
                                             {editingMsgId !== msg.id && (
-                                            <div className={cn("flex items-center gap-1.5 px-1", own ? "flex-row-reverse" : "flex-row")}>
+                                            <div className={cn("flex items-center gap-1.5 px-1 mt-0.5", own ? "flex-row-reverse" : "flex-row")}>
                                                 <span className="text-[9px] font-medium text-zinc-400">{fmtTime(msg.created_at)}</span>
                                                 {own && msg.content && (
                                                     <button
+                                                        type="button"
                                                         onClick={() => startEdit(msg)}
-                                                        className="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 p-1 rounded-lg text-zinc-400 sm:text-zinc-300 hover:text-blue-400 hover:bg-blue-50 transition-all"
+                                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-zinc-100 sm:bg-transparent text-zinc-600 sm:text-zinc-400 sm:opacity-0 sm:group-hover:opacity-100 hover:text-blue-600 hover:bg-blue-50 active:scale-95 transition-all text-[10px] font-bold"
                                                         title="Edit"
                                                     >
                                                         <Edit2 className="w-3 h-3" />
+                                                        <span className="sm:hidden">Edit</span>
                                                     </button>
                                                 )}
                                                 {(own || profile?.is_owner) && (
                                                     <button
+                                                        type="button"
                                                         onClick={() => deleteMsg(msg.id)}
-                                                        className="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 p-1 rounded-lg text-zinc-400 sm:text-zinc-300 hover:text-red-400 hover:bg-red-50 transition-all"
+                                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-red-50 sm:bg-transparent text-red-500 sm:text-zinc-400 sm:opacity-0 sm:group-hover:opacity-100 hover:text-red-600 hover:bg-red-50 active:scale-95 transition-all text-[10px] font-bold"
                                                         title="Delete"
                                                     >
                                                         <Trash2 className="w-3 h-3" />
+                                                        <span className="sm:hidden">Delete</span>
                                                     </button>
                                                 )}
                                             </div>
