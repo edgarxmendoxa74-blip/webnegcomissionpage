@@ -51,6 +51,10 @@ interface QuotationData {
   startDate: string; // YYYY-MM-DD
   monthlyFee: string;
   setupFee: string;
+  branchMonthlySubscription: string;
+  numberOfBranch: string;
+  addedStaffAccount: string;
+  staffAccountPrice: string;
   paymentDueDate: string;
   paymentMethod: string;
   cancellationNotice: string;
@@ -768,6 +772,22 @@ function buildQuotationHTML(data: QuotationData, logoUrl: string): string {
         <td class="d-lbl">Setup fee (one-time):</td>
         <td>${esc(data.setupFee.trim())}</td>
       </tr>
+      ${data.branchMonthlySubscription.trim() ? `<tr>
+        <td class="d-lbl">Branch monthly subscription:</td>
+        <td>${esc(data.branchMonthlySubscription.trim())}</td>
+      </tr>` : ''}
+      ${data.numberOfBranch.trim() ? `<tr>
+        <td class="d-lbl">Number of branch:</td>
+        <td>${esc(data.numberOfBranch.trim())}</td>
+      </tr>` : ''}
+      ${data.addedStaffAccount.trim() ? `<tr>
+        <td class="d-lbl">Added staff account:</td>
+        <td>${esc(data.addedStaffAccount.trim())}</td>
+      </tr>` : ''}
+      ${data.staffAccountPrice.trim() ? `<tr>
+        <td class="d-lbl">Staff account price:</td>
+        <td>${esc(data.staffAccountPrice.trim())}</td>
+      </tr>` : ''}
       <tr>
         <td class="d-lbl">Payment due date</td>
         <td>${esc(data.paymentDueDate.trim())}</td>
@@ -857,6 +877,10 @@ export function QuotationGenerator() {
   const [startDate, setStartDate] = useState(today);
   const [monthlyFee, setMonthlyFee] = useState('999 per month');
   const [setupFee, setSetupFee] = useState('5499');
+  const [branchMonthlySubscription, setBranchMonthlySubscription] = useState('');
+  const [numberOfBranch, setNumberOfBranch] = useState('');
+  const [addedStaffAccount, setAddedStaffAccount] = useState('');
+  const [staffAccountPrice, setStaffAccountPrice] = useState('');
   const [paymentDueDate, setPaymentDueDate] = useState('On or before the 25th of each month, in advance');
   const [paymentMethod, setPaymentMethod] = useState('GCash / bank transfer / other, with account details');
   const [cancellationNotice, setCancellationNotice] = useState("7 days' written notice");
@@ -948,6 +972,10 @@ export function QuotationGenerator() {
       startDate,
       monthlyFee,
       setupFee,
+      branchMonthlySubscription,
+      numberOfBranch,
+      addedStaffAccount,
+      staffAccountPrice,
       paymentDueDate,
       paymentMethod,
       cancellationNotice,
@@ -976,6 +1004,10 @@ export function QuotationGenerator() {
     setStartDate(d);
     setMonthlyFee('999 per month');
     setSetupFee('5499');
+    setBranchMonthlySubscription('');
+    setNumberOfBranch('');
+    setAddedStaffAccount('');
+    setStaffAccountPrice('');
     setPaymentDueDate('On or before the 25th of each month, in advance');
     setPaymentMethod('GCash / bank transfer / other, with account details');
     setCancellationNotice("7 days' written notice");
@@ -1316,6 +1348,49 @@ export function QuotationGenerator() {
                 type="text"
                 value={cancellationNotice}
                 onChange={(e) => { setCancellationNotice(e.target.value); touch(); }}
+                className={inputCls}
+              />
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-4 gap-4">
+            <div>
+              <label className={labelCls}>Branch Monthly Subscription</label>
+              <input
+                type="text"
+                value={branchMonthlySubscription}
+                onChange={(e) => { setBranchMonthlySubscription(e.target.value); touch(); }}
+                placeholder="e.g. PHP 999 / branch"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Number of Branch</label>
+              <input
+                type="text"
+                value={numberOfBranch}
+                onChange={(e) => { setNumberOfBranch(e.target.value); touch(); }}
+                placeholder="e.g. 2"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Added Staff Account</label>
+              <input
+                type="text"
+                value={addedStaffAccount}
+                onChange={(e) => { setAddedStaffAccount(e.target.value); touch(); }}
+                placeholder="e.g. 3"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Staff Account Price</label>
+              <input
+                type="text"
+                value={staffAccountPrice}
+                onChange={(e) => { setStaffAccountPrice(e.target.value); touch(); }}
+                placeholder="e.g. PHP 199 / account"
                 className={inputCls}
               />
             </div>
