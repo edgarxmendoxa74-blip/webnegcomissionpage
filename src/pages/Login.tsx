@@ -224,7 +224,6 @@ export const LoginPage: React.FC = () => {
                     <div className="flex flex-col items-center text-center mb-8 sm:mb-14">
                         <LogoMark className="h-16 sm:h-24 w-auto text-ink mb-4 sm:mb-6" />
                         <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-ink mb-3">WebNegosyo</h1>
-                        <p className="text-zinc-400 text-[9px] sm:text-xs font-black uppercase tracking-[0.2em] sm:tracking-[0.4em]">Management for Commissions</p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6">
@@ -238,9 +237,6 @@ export const LoginPage: React.FC = () => {
                                 <Lock className="w-5 h-5 sm:w-8 sm:h-8 text-white group-hover:text-black" />
                             </div>
                             <h3 className="text-xl sm:text-3xl font-black text-white uppercase italic tracking-tighter mb-1 sm:mb-2">Admin Entrance</h3>
-                            <p className="text-zinc-500 text-[10px] font-bold uppercase tracking-widest leading-relaxed">
-                                Administrative controls, team management, and global financial oversight.
-                            </p>
                         </motion.button>
 
                         <motion.button
@@ -253,17 +249,9 @@ export const LoginPage: React.FC = () => {
                                 <User className="w-5 h-5 sm:w-8 sm:h-8 text-black group-hover:text-white" />
                             </div>
                             <h3 className="text-xl sm:text-3xl font-black text-black uppercase italic tracking-tighter mb-1 sm:mb-2">Employee Portal</h3>
-                            <p className="text-zinc-400 text-[10px] font-bold uppercase tracking-widest leading-relaxed">
-                                Personal client management, track commissions, and log project progress.
-                            </p>
                         </motion.button>
                     </div>
 
-                    <div className="mt-10 sm:mt-20 text-center">
-                        <p className="text-zinc-500 text-[11px] font-black uppercase tracking-[0.3em]">
-                            All Rights Reserved WebNegosyo 2026
-                        </p>
-                    </div>
                 </div>
             </div>
         );
@@ -296,9 +284,6 @@ export const LoginPage: React.FC = () => {
                         <h1 className="text-3xl font-extrabold tracking-tight text-ink mb-2">
                             {isRegistering ? 'Join Team' : portal === 'owner' ? 'Admin Login' : 'Agent Access'}
                         </h1>
-                        <p className="text-zinc-400 text-[8px] font-black uppercase tracking-[0.3em]">
-                            {portal === 'owner' ? 'Administrative Suite' : 'Sales Representative Portal'}
-                        </p>
                     </div>
 
                     <form onSubmit={isRegistering ? handleRegister : handleLogin} className="space-y-6" autoComplete="on">
