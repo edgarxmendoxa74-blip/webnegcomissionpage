@@ -231,11 +231,9 @@ export const LoginPage: React.FC = () => {
                             whileHover={{ y: -8, scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
                             onClick={() => setPortal('owner')}
-                            className="bg-ink p-5 sm:p-10 rounded-[2rem] sm:rounded-[3rem] text-center md:text-left group transition-all shadow-2xl shadow-black/20 cursor-pointer"
+                            className="bg-ink p-5 sm:p-10  text-center md:text-left group transition-all shadow-2xl shadow-black/20 cursor-pointer"
                         >
-                            <div className="w-11 h-11 sm:w-16 sm:h-16 bg-white/10 rounded-2xl flex items-center justify-center mb-4 sm:mb-8 mx-auto md:mx-0 group-hover:bg-white group-hover:text-black transition-colors">
-                                <Lock className="w-5 h-5 sm:w-8 sm:h-8 text-white group-hover:text-black" />
-                            </div>
+                            <Lock className="w-7 h-7 sm:w-10 sm:h-10 text-white group-hover:text-zinc-300 transition-colors mb-4 sm:mb-8 mx-auto md:mx-0" />
                             <h3 className="text-xl sm:text-3xl font-black text-white uppercase italic tracking-tighter mb-1 sm:mb-2">Admin Entrance</h3>
                         </motion.button>
 
@@ -243,11 +241,9 @@ export const LoginPage: React.FC = () => {
                             whileHover={{ y: -8, scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
                             onClick={() => setPortal('employee')}
-                            className="bg-white border border-zinc-200 p-5 sm:p-10 rounded-[2rem] sm:rounded-[3rem] text-center md:text-left group transition-all shadow-xl shadow-black/5 cursor-pointer"
+                            className="bg-white border border-zinc-200 p-5 sm:p-10  text-center md:text-left group transition-all shadow-xl shadow-black/5 cursor-pointer"
                         >
-                            <div className="w-11 h-11 sm:w-16 sm:h-16 bg-zinc-50 rounded-2xl flex items-center justify-center mb-4 sm:mb-8 mx-auto md:mx-0 group-hover:bg-black transition-colors">
-                                <User className="w-5 h-5 sm:w-8 sm:h-8 text-black group-hover:text-white" />
-                            </div>
+                            <User className="w-7 h-7 sm:w-10 sm:h-10 text-black group-hover:text-zinc-400 transition-colors mb-4 sm:mb-8 mx-auto md:mx-0" />
                             <h3 className="text-xl sm:text-3xl font-black text-black uppercase italic tracking-tighter mb-1 sm:mb-2">Employee Portal</h3>
                         </motion.button>
                     </div>
@@ -264,7 +260,7 @@ export const LoginPage: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 className="w-full max-w-md"
             >
-                <div className="bg-white border border-zinc-200 rounded-[3rem] p-10 sm:p-12 shadow-2xl shadow-black/5 relative">
+                <div className="bg-white border border-zinc-200  p-10 sm:p-12 shadow-2xl shadow-black/5 relative">
                     <button
                         type="button"
                         title="Back to portal selection"
@@ -485,7 +481,7 @@ export const LoginPage: React.FC = () => {
                             initial={{ opacity: 0, scale: 0.9, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                            className="relative w-full max-w-sm bg-white rounded-[3rem] p-10 text-center shadow-2xl overflow-hidden"
+                            className="relative w-full max-w-sm bg-white  p-10 text-center shadow-2xl overflow-hidden"
                         >
                             <div className="absolute top-0 left-0 w-full h-2 bg-black" />
 
@@ -494,9 +490,9 @@ export const LoginPage: React.FC = () => {
                                     initial={{ scale: 0 }}
                                     animate={{ scale: 1 }}
                                     transition={{ type: "spring", damping: 12, delay: 0.2 }}
-                                    className="w-24 h-24 bg-green-50 rounded-[2.5rem] flex items-center justify-center mx-auto"
+                                    className="mx-auto"
                                 >
-                                    <CheckCircle className="w-12 h-12 text-green-500" />
+                                    <CheckCircle className="w-16 h-16 sm:w-20 sm:h-20 text-green-500" />
                                 </motion.div>
                                 <motion.div
                                     animate={{
@@ -508,9 +504,9 @@ export const LoginPage: React.FC = () => {
                                         repeat: Infinity,
                                         repeatDelay: 1
                                     }}
-                                    className="absolute -top-2 -right-2 w-12 h-12 bg-black text-white rounded-2xl flex items-center justify-center shadow-lg"
+                                    className="absolute -top-2 -right-2"
                                 >
-                                    <PartyPopper className="w-6 h-6" />
+                                    <PartyPopper className="w-8 h-8 text-black" />
                                 </motion.div>
                             </div>
 
