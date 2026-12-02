@@ -928,9 +928,11 @@ export const ApplicantsPage: React.FC = () => {
                             const sc = statusConfig[app.status] ?? statusConfig.incomplete;
 
                             return (
-                                <button
+                                <div
                                     key={app.id}
-                                    type="button"
+                                    role="button"
+                                    tabIndex={0}
+                                    onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); handleOpenDetail(app); } }}
                                     onClick={() => handleOpenDetail(app)}
                                     className={`group w-full text-left bg-white border rounded-2xl p-3 shadow-xs hover:shadow-md transition-all hover:-translate-y-0.5 active:scale-98 cursor-pointer ${isHired ? 'border-purple-200 ring-1 ring-purple-200' : isDone ? 'border-emerald-200/70' : 'border-zinc-100'}`}
                                 >
@@ -1075,7 +1077,7 @@ export const ApplicantsPage: React.FC = () => {
                                             </button>
                                         )}
                                     </div>
-                                </button>
+                                </div>
                             );
                         })}
                     </div>
