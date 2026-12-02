@@ -40,6 +40,7 @@ export interface SmartMenuSubscription {
   monthly_price: number;
   number_of_branch?: number | null;
   total_branch_monthly_price?: number | null;
+  total_price_subscription?: number | null;
   start_date: string; // YYYY-MM-DD
   due_date: string;   // YYYY-MM-DD
   payment_status: 'pending' | 'paid';
@@ -70,6 +71,7 @@ const SETUP_SQL = `CREATE TABLE IF NOT EXISTS public.smartmenu_subscriptions (
     monthly_price NUMERIC(12, 2) NOT NULL DEFAULT 0,
     number_of_branch INTEGER NOT NULL DEFAULT 0,
     total_branch_monthly_price NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    total_price_subscription NUMERIC(12, 2) NOT NULL DEFAULT 0,
     start_date DATE NOT NULL,
     due_date DATE NOT NULL,
     payment_status TEXT NOT NULL DEFAULT 'pending',
@@ -206,6 +208,7 @@ export const MonthlySubscriptions: React.FC = () => {
   const [monthlyPrice, setMonthlyPrice] = useState('');
   const [numberOfBranch, setNumberOfBranch] = useState('');
   const [totalBranchMonthlyPrice, setTotalBranchMonthlyPrice] = useState('');
+  const [totalPriceSubscription, setTotalPriceSubscription] = useState<string | null>(null);
   const [startDate, setStartDate] = useState(todayIso);
   const [dueDate, setDueDate] = useState(() => addOneMonthISO(todayIso));
   const [plan, setPlan] = useState<PlanChoice>('monthly');
@@ -316,6 +319,7 @@ export const MonthlySubscriptions: React.FC = () => {
     setMonthlyPrice('');
     setNumberOfBranch('');
     setTotalBranchMonthlyPrice('');
+    setTotalPriceSubscription(null);
     setStartDate(todayIso);
     setPlan('monthly');
     setDueDate(addOneMonthISO(todayIso));
@@ -335,6 +339,11 @@ export const MonthlySubscriptions: React.FC = () => {
     setMonthlyPrice(String(sub.monthly_price));
     setNumberOfBranch(sub.number_of_branch ? String(sub.number_of_branch) : '');
     setTotalBranchMonthlyPrice(sub.total_branch_monthly_price ? String(sub.total_branch_monthly_price) : '');
+    setTotalPriceSubscription(
+      sub.total_price_subscription != null && Number(sub.total_price_subscription) > 0
+        ? String(sub.total_price_subscription)
+        : null,
+    );
     setStartDate(sub.start_date);
     setDueDate(sub.due_date);
     // Detect plan from due_date diff
@@ -363,6 +372,12 @@ export const MonthlySubscriptions: React.FC = () => {
     setIsSaving(true);
     setFormError('');
 
+    const autoTotalSub = (Number(monthlyPrice) || 0) + (Number(totalBranchMonthlyPrice) || 0);
+    const effectiveTotalSub =
+      totalPriceSubscription !== null && totalPriceSubscription.trim() !== ''
+        ? Number(totalPriceSubscription) || 0
+        : autoTotalSub;
+
     const payload = {
       client_name: clientName.trim(),
       business_name: businessName.trim(),
@@ -373,6 +388,7 @@ export const MonthlySubscriptions: React.FC = () => {
       monthly_price: Number(monthlyPrice) || 0,
       number_of_branch: Number(numberOfBranch) || 0,
       total_branch_monthly_price: Number(totalBranchMonthlyPrice) || 0,
+      total_price_subscription: effectiveTotalSub,
       start_date: startDate,
       due_date: dueDate,
       notes: notes.trim() || null,
@@ -831,6 +847,12 @@ export const MonthlySubscriptions: React.FC = () => {
                     <p className="text-xs font-black text-[#E8191A] mt-0.5">{peso(sub.total_branch_monthly_price || 0)}/mo</p>
                   </div>
                   <div>
+                    <p className="text-[8px] font-black text-zinc-400 uppercase tracking-widest">Total Price Sub</p>
+                    <p className="text-xs font-black text-black mt-0.5">
+                      {peso(sub.total_price_subscription ?? ((Number(sub.monthly_price) || 0) + (Number(sub.total_branch_monthly_price) || 0)))}/mo
+                    </p>
+                  </div>
+                  <div>
                     <p className="text-[8px] font-black text-zinc-400 uppercase tracking-widest">Plan</p>
                     <p className="text-xs font-black text-black mt-0.5">{getPlanLabel(sub.start_date, sub.due_date)}</p>
                   </div>
@@ -951,6 +973,7 @@ export const MonthlySubscriptions: React.FC = () => {
                   <th className="px-4 py-3 text-right text-[10px] font-black uppercase tracking-wider text-zinc-500">Monthly</th>
                   <th className="px-4 py-3 text-center text-[10px] font-black uppercase tracking-wider text-zinc-500">No. of Branch</th>
                   <th className="px-4 py-3 text-right text-[10px] font-black uppercase tracking-wider text-zinc-500">Total Branch Monthly</th>
+                  <th className="px-4 py-3 text-right text-[10px] font-black uppercase tracking-wider text-zinc-500">Total Price Sub</th>
                   <th className="px-4 py-3 text-left text-[10px] font-black uppercase tracking-wider text-zinc-500">Dates</th>
                   <th className="px-4 py-3 text-center text-[10px] font-black uppercase tracking-wider text-zinc-500">Status / Payment</th>
                   <th className="px-4 py-3 text-center text-[10px] font-black uppercase tracking-wider text-zinc-500">Actions</th>
@@ -1000,6 +1023,9 @@ export const MonthlySubscriptions: React.FC = () => {
                       </td>
                       <td className="px-4 py-3 text-right text-xs font-black text-[#E8191A] whitespace-nowrap">
                         {peso(sub.total_branch_monthly_price || 0)}
+                      </td>
+                      <td className="px-4 py-3 text-right text-xs font-black text-black whitespace-nowrap">
+                        {peso(sub.total_price_subscription ?? ((Number(sub.monthly_price) || 0) + (Number(sub.total_branch_monthly_price) || 0)))}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <p className="text-[10px] font-bold text-zinc-500">
@@ -1205,6 +1231,34 @@ export const MonthlySubscriptions: React.FC = () => {
                       <input type="number" min="0" step="0.01" value={totalBranchMonthlyPrice}
                         onChange={(e) => setTotalBranchMonthlyPrice(e.target.value)} placeholder="0" className={inputCls} />
                     </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <label className={`${labelCls} mb-0`}>Total Price Subscription (PHP)</label>
+                      {totalPriceSubscription !== null && (
+                        <button
+                          type="button"
+                          onClick={() => setTotalPriceSubscription(null)}
+                          className="text-[10px] font-black text-[#E8191A] hover:underline uppercase tracking-wider cursor-pointer"
+                        >
+                          Auto ({peso((Number(monthlyPrice) || 0) + (Number(totalBranchMonthlyPrice) || 0))})
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={
+                        totalPriceSubscription !== null
+                          ? totalPriceSubscription
+                          : String((Number(monthlyPrice) || 0) + (Number(totalBranchMonthlyPrice) || 0))
+                      }
+                      onChange={(e) => setTotalPriceSubscription(e.target.value)}
+                      placeholder="0"
+                      className={`${inputCls} font-black`}
+                    />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
