@@ -239,31 +239,48 @@ export const LeadsTracker: React.FC = () => {
         }
         setIsSavingEdit(true);
         try {
-            const payload: Record<string, unknown> = {
-                month: editForm.month,
-                client_name: clientName,
-                contact_info: editForm.contact_info.trim(),
-                worker_id: editForm.worker_id || editingLead.worker_id,
-                webdev_id: editForm.webdev_id || null,
-                payment_status: editForm.payment_status,
-                deal_value: Number(editForm.deal_value) || 0,
-                down_payment: Number(editForm.down_payment) || 0,
-                down_payment_date: editForm.down_payment_date || null,
-                full_payment: Number(editForm.full_payment) || 0,
-                full_payment_date: editForm.full_payment_date || null,
-                paid_balance: Number(editForm.paid_balance) || 0,
-                paid_balance_date: editForm.paid_balance_date || null,
-                tip: Number(editForm.tip) || 0,
-                commission_rate: Math.min(100, Math.max(0, Number(editForm.commission_rate) || 0)),
-                branch_monthly_price: Number(editForm.branch_monthly_price) || 0,
-                number_of_branch: Number(editForm.number_of_branch) || 0,
-                added_staff_accounts: Number(editForm.added_staff_accounts) || 0,
-                updated_at: new Date().toISOString()
+            // Write only fields the owner actually changed, so a save cannot
+            // overwrite payment updates made by an employee while editing.
+            const norm = (v: unknown): unknown =>
+                v === undefined || v === null || v === '' ? null : v;
+            const numEq = (a: unknown, b: unknown) =>
+                (Number(a) || 0) === (Number(b) || 0);
+            const base = toEditForm(editingLead);
+            const payload: Record<string, unknown> = {};
+            const put = (key: string, next: unknown, same: boolean) => {
+                if (!same) payload[key] = next;
             };
+
+            put('month', editForm.month, editForm.month === base.month);
+            put('client_name', clientName, clientName === base.client_name.trim());
+            put('contact_info', editForm.contact_info.trim(), editForm.contact_info.trim() === base.contact_info.trim());
+            put('worker_id', editForm.worker_id || editingLead.worker_id, editForm.worker_id === base.worker_id);
+            put('webdev_id', editForm.webdev_id || null, norm(editForm.webdev_id) === norm(base.webdev_id));
+            put('payment_status', editForm.payment_status, editForm.payment_status === base.payment_status);
+            put('deal_value', Number(editForm.deal_value) || 0, numEq(editForm.deal_value, base.deal_value));
+            put('down_payment', Number(editForm.down_payment) || 0, numEq(editForm.down_payment, base.down_payment));
+            put('down_payment_date', editForm.down_payment_date || null, norm(editForm.down_payment_date) === norm(base.down_payment_date));
+            put('full_payment', Number(editForm.full_payment) || 0, numEq(editForm.full_payment, base.full_payment));
+            put('full_payment_date', editForm.full_payment_date || null, norm(editForm.full_payment_date) === norm(base.full_payment_date));
+            put('paid_balance', Number(editForm.paid_balance) || 0, numEq(editForm.paid_balance, base.paid_balance));
+            put('paid_balance_date', editForm.paid_balance_date || null, norm(editForm.paid_balance_date) === norm(base.paid_balance_date));
+            put('tip', Number(editForm.tip) || 0, numEq(editForm.tip, base.tip));
+            put('commission_rate', Math.min(100, Math.max(0, Number(editForm.commission_rate) || 0)), numEq(editForm.commission_rate, base.commission_rate));
+            put('branch_monthly_price', Number(editForm.branch_monthly_price) || 0, numEq(editForm.branch_monthly_price, base.branch_monthly_price));
+            put('number_of_branch', Number(editForm.number_of_branch) || 0, numEq(editForm.number_of_branch, base.number_of_branch));
+            put('added_staff_accounts', Number(editForm.added_staff_accounts) || 0, numEq(editForm.added_staff_accounts, base.added_staff_accounts));
             // Older databases may not have this column yet; only write it when the row exposes it.
             if ('commission_amount' in editingLead) {
-                payload.commission_amount = Number(editForm.commission_amount) > 0 ? Number(editForm.commission_amount) : null;
+                put('commission_amount',
+                    Number(editForm.commission_amount) > 0 ? Number(editForm.commission_amount) : null,
+                    numEq(editForm.commission_amount, base.commission_amount));
             }
+
+            if (Object.keys(payload).length === 0) {
+                closeEdit();
+                return;
+            }
+            payload.updated_at = new Date().toISOString();
 
             const { error } = await supabase.from('leads').update(payload).eq('id', editingLead.id);
             if (error) throw error;
@@ -507,6 +524,7 @@ export const LeadsTracker: React.FC = () => {
                     type="number"
                     inputMode="decimal"
                     min={0}
+                    step="any"
                     className={cn(inputCls, "pl-8 tabular-nums")}
                     placeholder="0"
                     value={(editForm[key] as number) || ''}
@@ -650,6 +668,7 @@ export const LeadsTracker: React.FC = () => {
                                 inputMode="decimal"
                                 min={0}
                                 max={100}
+                                step="any"
                                 className={cn(inputCls, "tabular-nums")}
                                 value={editForm.commission_rate || ''}
                                 placeholder="0"
@@ -662,11 +681,11 @@ export const LeadsTracker: React.FC = () => {
                         </div>
                         <div>
                             <label className={labelCls}>No. of Branch</label>
-                            <input type="number" inputMode="numeric" min={0} className={cn(inputCls, "tabular-nums")} placeholder="0" value={editForm.number_of_branch || ''} onChange={(e) => setField('number_of_branch', Number(e.target.value) || 0)} />
+                            <input type="number" inputMode="numeric" min={0} step="1" className={cn(inputCls, "tabular-nums")} placeholder="0" value={editForm.number_of_branch || ''} onChange={(e) => setField('number_of_branch', Number(e.target.value) || 0)} />
                         </div>
                         <div className="col-span-2 sm:col-span-1">
                             <label className={labelCls}>Added Staff Accounts</label>
-                            <input type="number" inputMode="numeric" min={0} className={cn(inputCls, "tabular-nums")} placeholder="0" value={editForm.added_staff_accounts || ''} onChange={(e) => setField('added_staff_accounts', Number(e.target.value) || 0)} />
+                            <input type="number" inputMode="numeric" min={0} step="1" className={cn(inputCls, "tabular-nums")} placeholder="0" value={editForm.added_staff_accounts || ''} onChange={(e) => setField('added_staff_accounts', Number(e.target.value) || 0)} />
                         </div>
                     </section>
 
