@@ -23,6 +23,7 @@ import {
   RefreshCw,
   LayoutGrid,
   List,
+  ChevronLeft,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -340,8 +341,8 @@ export const MonthlySubscriptions: React.FC = () => {
 
   const handleSaveClient = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!clientName.trim() || !businessName.trim() || !email.trim() || !phoneNumber.trim()) {
-      setFormError('Pakisuyo punan ang Client Name, Business Name, Email, at Phone Number.');
+    if (!businessName.trim() || !packageName.trim() || !startDate || !dueDate) {
+      setFormError('Pakisuyo punan ang Business Name, Package, at Starting Date.');
       return;
     }
     if (!packageName.trim() || !startDate || !dueDate) {
@@ -1073,232 +1074,153 @@ export const MonthlySubscriptions: React.FC = () => {
         </div>
       )}
 
-      {/* ─── Add / Edit Client Modal ─────────────────────────────────────── */}
+      {/* ─── Add / Edit Client — full next-page slide-in ─────────────────── */}
+      {/* ─── Add / Edit Client — full next-page slide-in ─────────────────── */}
       {typeof document !== 'undefined' &&
         createPortal(
           <AnimatePresence>
             {showFormModal && (
               <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-                onClick={() => setShowFormModal(false)}
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ type: 'spring', damping: 30, stiffness: 320 }}
+                className="fixed inset-0 z-[9999] bg-white flex flex-col"
               >
-                <motion.div
-                  initial={{ y: 24, scale: 0.98, opacity: 0 }}
-                  animate={{ y: 0, scale: 1, opacity: 1 }}
-                  exit={{ y: 24, scale: 0.98, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  onClick={(e) => e.stopPropagation()}
-                  className="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden shadow-2xl border border-zinc-200"
+                {/* Header */}
+                <div
+                  className="flex items-center gap-3 px-4 shrink-0 border-b border-zinc-100 bg-white"
+                  style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))', paddingBottom: '0.75rem' }}
                 >
-                  {/* Mobile drag indicator */}
-                  <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
-                    <div className="w-10 h-1 rounded-full bg-zinc-300" />
-                  </div>
-
-                  {/* Sticky Modal Header */}
-                  <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-3.5 sm:py-4 border-b border-zinc-100 shrink-0 bg-white">
-                    <div>
-                      <h2 className="text-base sm:text-lg font-black text-black uppercase tracking-tight">
-                        {editingSub ? 'Edit SmartMenu Client' : 'Add SmartMenu Client'}
-                      </h2>
-                      <p className="text-[11px] text-zinc-400 font-semibold">
-                        Ilagay ang detalye ng client at monthly subscription schedule.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowFormModal(false)}
-                      className="p-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-600 transition-colors cursor-pointer shrink-0"
-                      aria-label="Close modal"
-                    >
-                      <X className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </button>
-                  </div>
-
-                  {/* Scrollable Form Body */}
-                  <form
-                    id="subscription-client-form"
-                    onSubmit={handleSaveClient}
-                    className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 py-4 space-y-4"
+                  <button
+                    type="button"
+                    onClick={() => setShowFormModal(false)}
+                    className="w-9 h-9 rounded-xl border border-zinc-200 flex items-center justify-center text-zinc-600 hover:text-black active:scale-95 transition-all shrink-0"
                   >
-                    {formError && (
-                      <p className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-600">
-                        {formError}
-                      </p>
-                    )}
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className={labelCls}>Client Name *</label>
-                        <input
-                          type="text"
-                          value={clientName}
-                          onChange={(e) => setClientName(e.target.value)}
-                          placeholder="Juan Dela Cruz"
-                          className={inputCls}
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className={labelCls}>Business Name *</label>
-                        <input
-                          type="text"
-                          value={businessName}
-                          onChange={(e) => setBusinessName(e.target.value)}
-                          placeholder="Kusina ni Juan"
-                          className={inputCls}
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className={labelCls}>Email *</label>
-                        <input
-                          type="email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="client@email.com"
-                          className={inputCls}
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className={labelCls}>Phone Number *</label>
-                        <input
-                          type="tel"
-                          value={phoneNumber}
-                          onChange={(e) => setPhoneNumber(e.target.value)}
-                          placeholder="0917 123 4567"
-                          className={inputCls}
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className={labelCls}>Package Availed *</label>
-                      <input
-                        type="text"
-                        value={packageName}
-                        onChange={(e) => setPackageName(e.target.value)}
-                        placeholder="Ilagay ang package na in-avail"
-                        className={inputCls}
-                        required
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className={labelCls}>Package Price Availed (PHP) *</label>
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={packagePrice}
-                          onChange={(e) => setPackagePrice(e.target.value)}
-                          placeholder="5499"
-                          className={inputCls}
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className={labelCls}>Monthly Subscription Price (PHP) *</label>
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={monthlyPrice}
-                          onChange={(e) => setMonthlyPrice(e.target.value)}
-                          placeholder="999"
-                          className={inputCls}
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className={labelCls}>Starting Date *</label>
-                        <input
-                          type="date"
-                          value={startDate}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setStartDate(val);
-                            if (val) {
-                              const opt = PLAN_OPTIONS.find(p => p.value === plan)!;
-                              setDueDate(addMonthsISO(val, opt.months));
-                            }
-                          }}
-                          className={inputCls}
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className={labelCls}>Subscription Plan *</label>
-                        <div className="grid grid-cols-1 gap-2">
-                          {PLAN_OPTIONS.map(opt => (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => {
-                                setPlan(opt.value);
-                                if (startDate) setDueDate(addMonthsISO(startDate, opt.months));
-                              }}
-                              className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all ${
-                                plan === opt.value
-                                  ? 'bg-black text-white border-black shadow-sm'
-                                  : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:border-zinc-400'
-                              }`}
-                            >
-                              <span>{opt.label}</span>
-                              {plan === opt.value && (
-                                <span className="text-[9px] font-black text-zinc-300 uppercase tracking-widest">
-                                  Due: {formatReadableDate(dueDate)}
-                                </span>
-                              )}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className={labelCls}>Notes (Optional)</label>
-                      <input
-                        type="text"
-                        value={notes}
-                        onChange={(e) => setNotes(e.target.value)}
-                        placeholder="Additional notes..."
-                        className={inputCls}
-                      />
-                    </div>
-                  </form>
-
-                  {/* Sticky Modal Footer */}
-                  <div className="flex items-center justify-end gap-2.5 px-5 sm:px-6 py-3.5 border-t border-zinc-100 bg-zinc-50/90 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-                    <button
-                      type="button"
-                      onClick={() => setShowFormModal(false)}
-                      className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs font-bold text-zinc-600 hover:bg-zinc-100 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      form="subscription-client-form"
-                      disabled={isSaving}
-                      className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-black hover:bg-zinc-800 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider cursor-pointer shadow-sm"
-                    >
-                      {isSaving ? 'Saving...' : editingSub ? 'Save Changes' : 'Save Client'}
-                    </button>
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-sm font-black tracking-tighter uppercase text-black truncate">
+                      {editingSub ? 'Edit Subscription' : 'Add Subscription'}
+                    </h2>
+                    <p className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest truncate">
+                      SmartMenu Monthly Client
+                    </p>
                   </div>
-                </motion.div>
+                </div>
+
+                {/* Scrollable Form Body */}
+                <form
+                  id="subscription-client-form"
+                  onSubmit={handleSaveClient}
+                  className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-5 space-y-4"
+                >
+                  {formError && (
+                    <p className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-600">
+                      {formError}
+                    </p>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className={labelCls}>Client Name <span className="text-zinc-300 font-medium normal-case tracking-normal">(optional)</span></label>
+                      <input type="text" value={clientName} onChange={(e) => setClientName(e.target.value)}
+                        placeholder="Juan Dela Cruz" className={inputCls} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Business Name *</label>
+                      <input type="text" value={businessName} onChange={(e) => setBusinessName(e.target.value)}
+                        placeholder="Kusina ni Juan" className={inputCls} required />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className={labelCls}>Email <span className="text-zinc-300 font-medium normal-case tracking-normal">(optional)</span></label>
+                      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                        placeholder="client@email.com" className={inputCls} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Phone Number <span className="text-zinc-300 font-medium normal-case tracking-normal">(optional)</span></label>
+                      <input type="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)}
+                        placeholder="0917 123 4567" className={inputCls} />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className={labelCls}>Package Availed *</label>
+                    <input type="text" value={packageName} onChange={(e) => setPackageName(e.target.value)}
+                      placeholder="Ilagay ang package na in-avail" className={inputCls} required />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className={labelCls}>Package Price (PHP) *</label>
+                      <input type="number" min="0" step="0.01" value={packagePrice}
+                        onChange={(e) => setPackagePrice(e.target.value)} placeholder="5499" className={inputCls} required />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Monthly Price (PHP) *</label>
+                      <input type="number" min="0" step="0.01" value={monthlyPrice}
+                        onChange={(e) => setMonthlyPrice(e.target.value)} placeholder="999" className={inputCls} required />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className={labelCls}>Starting Date *</label>
+                      <input type="date" value={startDate}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setStartDate(val);
+                          if (val) {
+                            const opt = PLAN_OPTIONS.find(p => p.value === plan)!;
+                            setDueDate(addMonthsISO(val, opt.months));
+                          }
+                        }}
+                        className={inputCls} required />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Subscription Plan *</label>
+                      <div className="grid grid-cols-1 gap-2">
+                        {PLAN_OPTIONS.map(opt => (
+                          <button key={opt.value} type="button"
+                            onClick={() => { setPlan(opt.value); if (startDate) setDueDate(addMonthsISO(startDate, opt.months)); }}
+                            className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all ${
+                              plan === opt.value ? 'bg-black text-white border-black shadow-sm' : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:border-zinc-400'
+                            }`}
+                          >
+                            <span>{opt.label}</span>
+                            {plan === opt.value && (
+                              <span className="text-[9px] font-black text-zinc-300 uppercase tracking-widest">
+                                Due: {formatReadableDate(dueDate)}
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className={labelCls}>Notes (Optional)</label>
+                    <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)}
+                      placeholder="Additional notes..." className={inputCls} />
+                  </div>
+                </form>
+
+                {/* Sticky footer */}
+                <div className="flex items-center gap-3 px-4 sm:px-6 py-3 border-t border-zinc-100 bg-white shrink-0"
+                  style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
+                  <button type="button" onClick={() => setShowFormModal(false)}
+                    className="flex-1 py-3 rounded-2xl border border-zinc-200 bg-white text-sm font-bold text-zinc-600 hover:bg-zinc-50 cursor-pointer active:scale-95 transition-all">
+                    Cancel
+                  </button>
+                  <button type="submit" form="subscription-client-form" disabled={isSaving}
+                    className="flex-[2] py-3 rounded-2xl bg-black hover:bg-zinc-800 disabled:opacity-50 text-white text-sm font-black uppercase tracking-wider cursor-pointer shadow-sm active:scale-95 transition-all">
+                    {isSaving ? 'Saving...' : editingSub ? 'Save Changes' : 'Save Client'}
+                  </button>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>,
