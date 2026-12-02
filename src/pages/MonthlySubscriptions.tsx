@@ -38,6 +38,8 @@ export interface SmartMenuSubscription {
   package_name: string;
   package_price: number;
   monthly_price: number;
+  number_of_branch?: number | null;
+  total_branch_monthly_price?: number | null;
   start_date: string; // YYYY-MM-DD
   due_date: string;   // YYYY-MM-DD
   payment_status: 'pending' | 'paid';
@@ -66,6 +68,8 @@ const SETUP_SQL = `CREATE TABLE IF NOT EXISTS public.smartmenu_subscriptions (
     package_name TEXT NOT NULL,
     package_price NUMERIC(12, 2) NOT NULL DEFAULT 0,
     monthly_price NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    number_of_branch INTEGER NOT NULL DEFAULT 0,
+    total_branch_monthly_price NUMERIC(12, 2) NOT NULL DEFAULT 0,
     start_date DATE NOT NULL,
     due_date DATE NOT NULL,
     payment_status TEXT NOT NULL DEFAULT 'pending',
@@ -200,6 +204,8 @@ export const MonthlySubscriptions: React.FC = () => {
   const [packageName, setPackageName] = useState('');
   const [packagePrice, setPackagePrice] = useState('');
   const [monthlyPrice, setMonthlyPrice] = useState('');
+  const [numberOfBranch, setNumberOfBranch] = useState('');
+  const [totalBranchMonthlyPrice, setTotalBranchMonthlyPrice] = useState('');
   const [startDate, setStartDate] = useState(todayIso);
   const [dueDate, setDueDate] = useState(() => addOneMonthISO(todayIso));
   const [plan, setPlan] = useState<PlanChoice>('monthly');
@@ -308,6 +314,8 @@ export const MonthlySubscriptions: React.FC = () => {
     setPackageName('');
     setPackagePrice('');
     setMonthlyPrice('');
+    setNumberOfBranch('');
+    setTotalBranchMonthlyPrice('');
     setStartDate(todayIso);
     setPlan('monthly');
     setDueDate(addOneMonthISO(todayIso));
@@ -325,6 +333,8 @@ export const MonthlySubscriptions: React.FC = () => {
     setPackageName(sub.package_name);
     setPackagePrice(String(sub.package_price));
     setMonthlyPrice(String(sub.monthly_price));
+    setNumberOfBranch(sub.number_of_branch ? String(sub.number_of_branch) : '');
+    setTotalBranchMonthlyPrice(sub.total_branch_monthly_price ? String(sub.total_branch_monthly_price) : '');
     setStartDate(sub.start_date);
     setDueDate(sub.due_date);
     // Detect plan from due_date diff
@@ -361,6 +371,8 @@ export const MonthlySubscriptions: React.FC = () => {
       package_name: packageName.trim(),
       package_price: Number(packagePrice) || 0,
       monthly_price: Number(monthlyPrice) || 0,
+      number_of_branch: Number(numberOfBranch) || 0,
+      total_branch_monthly_price: Number(totalBranchMonthlyPrice) || 0,
       start_date: startDate,
       due_date: dueDate,
       notes: notes.trim() || null,
@@ -811,6 +823,14 @@ export const MonthlySubscriptions: React.FC = () => {
                     <p className="text-xs font-black text-[#E8191A] mt-0.5">{peso(sub.monthly_price)}/mo</p>
                   </div>
                   <div>
+                    <p className="text-[8px] font-black text-zinc-400 uppercase tracking-widest">No. of Branch</p>
+                    <p className="text-xs font-black text-black mt-0.5">{Number(sub.number_of_branch || 0)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[8px] font-black text-zinc-400 uppercase tracking-widest">Total Branch Monthly</p>
+                    <p className="text-xs font-black text-[#E8191A] mt-0.5">{peso(sub.total_branch_monthly_price || 0)}/mo</p>
+                  </div>
+                  <div>
                     <p className="text-[8px] font-black text-zinc-400 uppercase tracking-widest">Plan</p>
                     <p className="text-xs font-black text-black mt-0.5">{getPlanLabel(sub.start_date, sub.due_date)}</p>
                   </div>
@@ -929,6 +949,8 @@ export const MonthlySubscriptions: React.FC = () => {
                   <th className="px-4 py-3 text-left text-[10px] font-black uppercase tracking-wider text-zinc-500">Package</th>
                   <th className="px-4 py-3 text-right text-[10px] font-black uppercase tracking-wider text-zinc-500">Pkg Price</th>
                   <th className="px-4 py-3 text-right text-[10px] font-black uppercase tracking-wider text-zinc-500">Monthly</th>
+                  <th className="px-4 py-3 text-center text-[10px] font-black uppercase tracking-wider text-zinc-500">No. of Branch</th>
+                  <th className="px-4 py-3 text-right text-[10px] font-black uppercase tracking-wider text-zinc-500">Total Branch Monthly</th>
                   <th className="px-4 py-3 text-left text-[10px] font-black uppercase tracking-wider text-zinc-500">Dates</th>
                   <th className="px-4 py-3 text-center text-[10px] font-black uppercase tracking-wider text-zinc-500">Status / Payment</th>
                   <th className="px-4 py-3 text-center text-[10px] font-black uppercase tracking-wider text-zinc-500">Actions</th>
@@ -972,6 +994,12 @@ export const MonthlySubscriptions: React.FC = () => {
                       </td>
                       <td className="px-4 py-3 text-right text-xs font-black text-[#E8191A] whitespace-nowrap">
                         {peso(sub.monthly_price)}
+                      </td>
+                      <td className="px-4 py-3 text-center text-xs font-bold text-black whitespace-nowrap">
+                        {Number(sub.number_of_branch || 0)}
+                      </td>
+                      <td className="px-4 py-3 text-right text-xs font-black text-[#E8191A] whitespace-nowrap">
+                        {peso(sub.total_branch_monthly_price || 0)}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <p className="text-[10px] font-bold text-zinc-500">
@@ -1163,6 +1191,19 @@ export const MonthlySubscriptions: React.FC = () => {
                       <label className={labelCls}>Monthly Price (PHP) *</label>
                       <input type="number" min="0" step="0.01" value={monthlyPrice}
                         onChange={(e) => setMonthlyPrice(e.target.value)} placeholder="999" className={inputCls} required />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className={labelCls}>Number of Branch</label>
+                      <input type="number" min="0" step="1" value={numberOfBranch}
+                        onChange={(e) => setNumberOfBranch(e.target.value)} placeholder="0" className={inputCls} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Total Branch Monthly Price (PHP)</label>
+                      <input type="number" min="0" step="0.01" value={totalBranchMonthlyPrice}
+                        onChange={(e) => setTotalBranchMonthlyPrice(e.target.value)} placeholder="0" className={inputCls} />
                     </div>
                   </div>
 
