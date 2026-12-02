@@ -313,7 +313,7 @@ export function PartnersList() {
         </div>
       ) : viewMode === 'grid' ? (
         /* ── GRID VIEW ── */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
           <AnimatePresence>
             {filtered.map((partner, idx) => {
               const st = (partner.status || 'pending') as keyof typeof STATUS_CONFIG;
@@ -334,65 +334,65 @@ export function PartnersList() {
                   }`}
                 >
                   {st === 'pending' && (
-                    <div className="bg-amber-500 px-4 py-1.5 flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-white" />
-                      <span className="text-xs font-black text-white uppercase tracking-widest">New — Awaiting Review</span>
+                    <div className="bg-amber-500 px-3 py-1 flex items-center gap-1.5">
+                      <Clock className="w-3 h-3 text-white shrink-0" />
+                      <span className="text-[10px] font-black text-white uppercase tracking-wider truncate"><span className="sm:hidden">New</span><span className="hidden sm:inline">New — Awaiting Review</span></span>
                     </div>
                   )}
 
-                  <div className="h-36 bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-700 dark:to-zinc-800 flex items-center justify-center overflow-hidden">
+                  <div className="h-20 sm:h-28 bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-700 dark:to-zinc-800 flex items-center justify-center overflow-hidden">
                     {partner.profile_picture_url ? (
                       <img src={partner.profile_picture_url} alt={partner.full_name} className="w-full h-full object-cover" />
                     ) : (
-                      <User className="w-14 h-14 text-zinc-400" />
+                      <User className="w-10 h-10 text-zinc-400" />
                     )}
                   </div>
 
-                  <div className="p-5 space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="text-base font-black text-zinc-900 dark:text-white leading-tight">{partner.full_name}</h3>
+                  <div className="p-3 space-y-2">
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-black truncate text-zinc-900 dark:text-white leading-tight">{partner.full_name}</h3>
                         <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                           <Building2 className="w-3 h-3" />
                           {partner.business_name}
                         </div>
                       </div>
-                      <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ${cfg.bg} ${cfg.text}`}>
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 self-start ${cfg.bg} ${cfg.text}`}>
                         <StatusIcon className="w-3 h-3" />
                         {cfg.label}
                       </span>
                     </div>
 
-                    <div className="space-y-1 text-xs text-zinc-500 dark:text-zinc-400">
-                      <div className="flex items-center gap-1.5"><Mail className="w-3.5 h-3.5" /><span className="truncate">{partner.email}</span></div>
-                      <div className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5" />{partner.mobile_number}</div>
-                      <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /><span className="truncate">{partner.business_address}</span></div>
+                    <div className="space-y-1 text-[11px] text-zinc-500 dark:text-zinc-400 min-w-0">
+                      <div className="flex items-center gap-1.5"><Mail className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{partner.email}</span></div>
+                      <div className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{partner.mobile_number}</span></div>
+                      <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{partner.business_address}</span></div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-700">
                       <div>
                         <p className="text-[10px] text-zinc-400 font-bold uppercase">Offered</p>
-                        <p className="text-sm font-black text-[#E8191A]">₱{partner.offered_price.toLocaleString()}</p>
+                        <p className="text-xs sm:text-sm font-black text-[#E8191A] truncate">₱{partner.offered_price.toLocaleString()}</p>
                       </div>
                       <div>
                         <p className="text-[10px] text-zinc-400 font-bold uppercase">Markup</p>
-                        <p className="text-sm font-black text-green-600 dark:text-green-400">₱{partner.markup.toLocaleString()}</p>
+                        <p className="text-xs sm:text-sm font-black text-green-600 dark:text-green-400 truncate">₱{partner.markup.toLocaleString()}</p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-700">
+                    <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-zinc-100 dark:border-zinc-700">
                       {st !== 'approved' && (
                         <motion.button whileTap={{ scale: 0.95 }}
                           onClick={() => handleStatusChange(partner.id!, 'approved')}
                           disabled={updatingId === partner.id}
-                          className="flex-1 py-1.5 bg-green-500 hover:bg-green-600 text-white rounded-lg font-bold text-xs transition-all disabled:opacity-50"
+                          className="flex-1 min-w-[4.5rem] py-1.5 bg-green-500 hover:bg-green-600 text-white rounded-lg font-bold text-xs transition-all disabled:opacity-50"
                         >✓ Approve</motion.button>
                       )}
                       {st !== 'rejected' && (
                         <motion.button whileTap={{ scale: 0.95 }}
                           onClick={() => handleStatusChange(partner.id!, 'rejected')}
                           disabled={updatingId === partner.id}
-                          className="flex-1 py-1.5 bg-red-100 hover:bg-red-200 dark:bg-red-900/30 dark:hover:bg-red-900/50 text-red-700 dark:text-red-400 rounded-lg font-bold text-xs transition-all disabled:opacity-50"
+                          className="flex-1 min-w-[4.5rem] py-1.5 bg-red-100 hover:bg-red-200 dark:bg-red-900/30 dark:hover:bg-red-900/50 text-red-700 dark:text-red-400 rounded-lg font-bold text-xs transition-all disabled:opacity-50"
                         >✕ Reject</motion.button>
                       )}
                       <motion.button whileTap={{ scale: 0.95 }} onClick={() => setSelected(partner)}

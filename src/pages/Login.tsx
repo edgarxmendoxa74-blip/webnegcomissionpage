@@ -226,26 +226,22 @@ export const LoginPage: React.FC = () => {
                         <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-ink mb-3">WebNegosyo</h1>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6">
-                        <motion.button
-                            whileHover={{ y: -8, scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
+                    <div className="flex items-center justify-center gap-6 sm:gap-10">
+                        <button
+                            type="button"
                             onClick={() => setPortal('owner')}
-                            className="bg-ink p-5 sm:p-10  text-center md:text-left group transition-all shadow-2xl shadow-black/20 cursor-pointer"
+                            className="text-sm sm:text-base font-black uppercase tracking-[0.25em] text-ink hover:text-zinc-500 transition-colors"
                         >
-                            <Lock className="w-7 h-7 sm:w-10 sm:h-10 text-white group-hover:text-zinc-300 transition-colors mb-4 sm:mb-8 mx-auto md:mx-0" />
-                            <h3 className="text-xl sm:text-3xl font-black text-white uppercase italic tracking-tighter mb-1 sm:mb-2">Admin Entrance</h3>
-                        </motion.button>
-
-                        <motion.button
-                            whileHover={{ y: -8, scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
+                            Admin
+                        </button>
+                        <span className="w-px h-5 bg-zinc-300" aria-hidden="true" />
+                        <button
+                            type="button"
                             onClick={() => setPortal('employee')}
-                            className="bg-white border border-zinc-200 p-5 sm:p-10  text-center md:text-left group transition-all shadow-xl shadow-black/5 cursor-pointer"
+                            className="text-sm sm:text-base font-black uppercase tracking-[0.25em] text-zinc-500 hover:text-ink transition-colors"
                         >
-                            <User className="w-7 h-7 sm:w-10 sm:h-10 text-black group-hover:text-zinc-400 transition-colors mb-4 sm:mb-8 mx-auto md:mx-0" />
-                            <h3 className="text-xl sm:text-3xl font-black text-black uppercase italic tracking-tighter mb-1 sm:mb-2">Employee Portal</h3>
-                        </motion.button>
+                            Employee
+                        </button>
                     </div>
 
                 </div>
@@ -456,6 +452,7 @@ export const LoginPage: React.FC = () => {
                         </div>
                     )}
                 </div>
+
 
                 <div className="mt-12 text-center pb-8">
                     <p className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.3em]">

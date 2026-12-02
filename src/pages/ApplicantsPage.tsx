@@ -909,7 +909,7 @@ export const ApplicantsPage: React.FC = () => {
                         </p>
                     </div>
                 ) : viewMode === 'grid' ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
                         {filteredApplicants.map((app) => {
                             const isDone = app.status === 'completed' || app.status === 'interview_scheduled' || app.status === 'hired' || app.status === 'reviewed';
                             const isHired = app.status === 'hired';
@@ -932,12 +932,12 @@ export const ApplicantsPage: React.FC = () => {
                                     key={app.id}
                                     type="button"
                                     onClick={() => handleOpenDetail(app)}
-                                    className={`group w-full text-left bg-white border rounded-2xl p-4 shadow-xs hover:shadow-md transition-all hover:-translate-y-0.5 active:scale-98 cursor-pointer ${isHired ? 'border-purple-200 ring-1 ring-purple-200' : isDone ? 'border-emerald-200/70' : 'border-zinc-100'}`}
+                                    className={`group w-full text-left bg-white border rounded-2xl p-3 shadow-xs hover:shadow-md transition-all hover:-translate-y-0.5 active:scale-98 cursor-pointer ${isHired ? 'border-purple-200 ring-1 ring-purple-200' : isDone ? 'border-emerald-200/70' : 'border-zinc-100'}`}
                                 >
                                     {/* Card Top Row: Avatar + Name + Status */}
                                     <div className="flex items-start gap-3">
                                         {/* Avatar Circle */}
-                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm shrink-0 ${isHired ? 'bg-purple-100 text-purple-800' : isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-100 text-zinc-600'}`}>
+                                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs shrink-0 ${isHired ? 'bg-purple-100 text-purple-800' : isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-100 text-zinc-600'}`}>
                                             {(app.full_name || '?').charAt(0).toUpperCase()}
                                         </div>
 
@@ -965,7 +965,7 @@ export const ApplicantsPage: React.FC = () => {
                                     </div>
 
                                     {/* Divider */}
-                                    <div className="border-t border-zinc-100 my-3" />
+                                    <div className="border-t border-zinc-100 my-2" />
 
                                     {/* Info Grid */}
                                     <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[10px]">

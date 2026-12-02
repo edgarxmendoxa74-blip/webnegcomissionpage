@@ -738,7 +738,7 @@ export const MonthlySubscriptions: React.FC = () => {
           </div>
         </div>
       ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
           {filteredSubs.map((sub) => {
             const isPaid = sub.payment_status === 'paid';
             const isDue = isDueOrOverdue(sub);
@@ -757,7 +757,7 @@ export const MonthlySubscriptions: React.FC = () => {
                 layout
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className={`rounded-2xl border-2 p-4 sm:p-5 shadow-sm transition-colors space-y-4 ${cardStyle}`}
+                className={`rounded-2xl border-2 p-3 sm:p-4 shadow-sm transition-colors space-y-3 ${cardStyle}`}
               >
                 {/* Top Row: Business & Status Badge */}
                 <div className="flex items-start justify-between gap-3">
@@ -768,7 +768,7 @@ export const MonthlySubscriptions: React.FC = () => {
                           isPaid ? 'text-emerald-700' : isDue ? 'text-red-600' : 'text-zinc-700'
                         }`}
                       />
-                      <h3 className="text-base font-black text-black truncate">
+                      <h3 className="text-sm font-black text-black truncate">
                         {sub.business_name}
                       </h3>
                     </div>
@@ -823,7 +823,7 @@ export const MonthlySubscriptions: React.FC = () => {
                 </div>
 
                 {/* Package & Pricing Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-white/80 border border-black/5">
+                <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-white/80 border border-black/5">
                   <div>
                     <p className="text-[8px] font-black text-zinc-400 uppercase tracking-widest">Package</p>
                     <p className="text-xs font-black text-black mt-0.5 truncate" title={sub.package_name}>
