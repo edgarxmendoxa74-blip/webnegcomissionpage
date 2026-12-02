@@ -55,6 +55,9 @@ interface Lead {
     paid_balance_date?: string | null;
     proof_image_url?: string | null;
     paid_stamped_at?: string | null;
+    branch_monthly_price?: number | null;
+    number_of_branch?: number | null;
+    added_staff_accounts?: number | null;
 }
 
 interface Worker {
@@ -1013,6 +1016,13 @@ export const LeadsTracker: React.FC = () => {
                                         <th className="px-2 py-2 border-r border-slate-200 text-right">Downpayment</th>
                                         <th className="px-2 py-2 border-r border-slate-200 text-right">Balance</th>
                                         <th className="px-2 py-2 border-r border-slate-200 text-right">Commission</th>
+                                        <th className="px-2 py-2 border-r border-slate-200 text-right">Received</th>
+                                        <th className="px-2 py-2 border-r border-slate-200 text-right">To Receive</th>
+                                        <th className="px-2 py-2 border-r border-slate-200 text-center">Date Issued</th>
+                                        <th className="px-2 py-2 border-r border-slate-200 text-center">Stamp Paid Status</th>
+                                        <th className="px-2 py-2 border-r border-slate-200 text-right">Branch Monthly</th>
+                                        <th className="px-2 py-2 border-r border-slate-200 text-center">No. of Branch</th>
+                                        <th className="px-2 py-2 border-r border-slate-200 text-center">Added Staff</th>
                                         <th className="px-2 py-2 border-r border-slate-200">Employee</th>
                                         <th className="px-2 py-2 border-r border-slate-200">Date</th>
                                         <th className="px-2 py-2 text-center">Action</th>
@@ -1053,6 +1063,31 @@ export const LeadsTracker: React.FC = () => {
                                             </td>
                                             <td className="px-2 py-2 border-r border-slate-200 text-right font-bold text-emerald-700 tabular-nums">
                                                 ₱{Number(getCommission(lead)).toLocaleString()}
+                                            </td>
+                                            <td className="px-2 py-2 border-r border-slate-200 text-right font-bold tabular-nums text-emerald-700">
+                                                {lead.payment_status === 'Fully Paid' ? `₱${(lead.paid_stamped_at ? Number(getCommission(lead)) : 0).toLocaleString()}` : '—'}
+                                            </td>
+                                            <td className="px-2 py-2 border-r border-slate-200 text-right font-bold tabular-nums text-amber-700">
+                                                {lead.payment_status === 'Fully Paid' ? `₱${(lead.paid_stamped_at ? 0 : Number(getCommission(lead))).toLocaleString()}` : '—'}
+                                            </td>
+                                            <td className="px-2 py-2 border-r border-slate-200 text-center whitespace-nowrap text-slate-600 tabular-nums">
+                                                {lead.paid_stamped_at ? new Date(lead.paid_stamped_at).toLocaleDateString('en-PH', { month: 'numeric', day: 'numeric' }) : '—'}
+                                            </td>
+                                            <td className="px-2 py-2 border-r border-slate-200 text-center whitespace-nowrap">
+                                                {lead.paid_stamped_at ? (
+                                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-emerald-100 text-emerald-800">PAID</span>
+                                                ) : lead.payment_status === 'Fully Paid' ? (
+                                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-100 text-amber-700">Pending</span>
+                                                ) : '—'}
+                                            </td>
+                                            <td className="px-2 py-2 border-r border-slate-200 text-right font-bold tabular-nums text-slate-700">
+                                                ₱{Number(lead.branch_monthly_price || 0).toLocaleString()}
+                                            </td>
+                                            <td className="px-2 py-2 border-r border-slate-200 text-center font-bold tabular-nums text-slate-700">
+                                                {Number(lead.number_of_branch || 0)}
+                                            </td>
+                                            <td className="px-2 py-2 border-r border-slate-200 text-center font-bold tabular-nums text-slate-700">
+                                                {Number(lead.added_staff_accounts || 0)}
                                             </td>
                                             <td className="px-2 py-2 border-r border-slate-200 whitespace-nowrap text-slate-700">
                                                 {lead.worker?.name || 'Unknown'}
@@ -1104,6 +1139,13 @@ export const LeadsTracker: React.FC = () => {
                                 <th className="px-3 py-2.5 border-r border-slate-200">Status</th>
                                 <th className="px-3 py-2.5 border-r border-slate-200 text-right bg-rose-50/40 text-rose-900">Balance</th>
                                 <th className="px-3 py-2.5 border-r border-slate-200 text-right bg-emerald-50/40 text-emerald-900">Commission</th>
+                                <th className="px-3 py-2.5 border-r border-slate-200 text-right bg-emerald-50/40 text-emerald-900">Received</th>
+                                <th className="px-3 py-2.5 border-r border-slate-200 text-right bg-amber-50/60 text-amber-900">To Receive</th>
+                                <th className="px-3 py-2.5 border-r border-slate-200 text-center text-slate-700">Date Issued</th>
+                                <th className="px-3 py-2.5 border-r border-slate-200 text-center text-slate-700">Stamp Paid Status</th>
+                                <th className="px-3 py-2.5 border-r border-slate-200 text-right text-slate-700">Branch Monthly Price</th>
+                                <th className="px-3 py-2.5 border-r border-slate-200 text-center text-slate-700">Number of Branch</th>
+                                <th className="px-3 py-2.5 border-r border-slate-200 text-center text-slate-700">Added Staff Accounts</th>
                                 <th className="px-3 py-2.5 border-r border-slate-200 text-center w-14">Proof</th>
                                 <th className="px-3 py-2.5 border-r border-slate-200 text-center w-14">Done</th>
                                 <th className="px-3 py-2.5 text-right w-24">Actions</th>
@@ -1297,6 +1339,63 @@ export const LeadsTracker: React.FC = () => {
                                             <td className="px-3 py-2 border-r border-slate-200 text-right whitespace-nowrap bg-emerald-50/20">
                                                 <span className="font-black text-emerald-700 tabular-nums">
                                                     ₱{Number(getCommission(lead)).toLocaleString()}
+                                                </span>
+                                            </td>
+
+                                            {/* 12b. Received */}
+                                            <td className="px-3 py-2 border-r border-slate-200 text-right whitespace-nowrap bg-emerald-50/20">
+                                                <span className={cn("font-black tabular-nums", lead.paid_stamped_at ? "text-emerald-700" : "text-slate-300")}>
+                                                    {isFullyPaid ? `₱${(lead.paid_stamped_at ? Number(getCommission(lead)) : 0).toLocaleString()}` : '—'}
+                                                </span>
+                                            </td>
+
+                                            {/* 12c. To Receive */}
+                                            <td className="px-3 py-2 border-r border-slate-200 text-right whitespace-nowrap bg-amber-50/20">
+                                                <span className={cn("font-black tabular-nums", !lead.paid_stamped_at && isFullyPaid ? "text-amber-600" : "text-slate-300")}>
+                                                    {isFullyPaid ? `₱${(lead.paid_stamped_at ? 0 : Number(getCommission(lead))).toLocaleString()}` : '—'}
+                                                </span>
+                                            </td>
+
+                                            {/* 12d. Date Issued */}
+                                            <td className="px-3 py-2 border-r border-slate-200 text-center whitespace-nowrap text-slate-600 tabular-nums text-[11px]">
+                                                {lead.paid_stamped_at
+                                                    ? new Date(lead.paid_stamped_at).toLocaleDateString('en-PH', { month: 'numeric', day: 'numeric' })
+                                                    : <span className="text-slate-300">—</span>}
+                                            </td>
+
+                                            {/* 12e. Stamp Paid Status */}
+                                            <td className="px-3 py-2 border-r border-slate-200 text-center whitespace-nowrap">
+                                                {lead.paid_stamped_at ? (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                                        ✓ Released
+                                                    </span>
+                                                ) : isFullyPaid ? (
+                                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-700 border border-amber-300">
+                                                        Pending
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-slate-300 text-[10px]">—</span>
+                                                )}
+                                            </td>
+
+                                            {/* 12f. Branch Monthly Subscription Price */}
+                                            <td className="px-3 py-2 border-r border-slate-200 text-right whitespace-nowrap">
+                                                <span className="font-semibold text-slate-800 tabular-nums">
+                                                    ₱{Number(lead.branch_monthly_price || 0).toLocaleString()}
+                                                </span>
+                                            </td>
+
+                                            {/* 12g. Number of Branch */}
+                                            <td className="px-3 py-2 border-r border-slate-200 text-center whitespace-nowrap">
+                                                <span className="font-bold text-slate-800 tabular-nums">
+                                                    {Number(lead.number_of_branch || 0)}
+                                                </span>
+                                            </td>
+
+                                            {/* 12h. Added Staff Accounts */}
+                                            <td className="px-3 py-2 border-r border-slate-200 text-center whitespace-nowrap">
+                                                <span className="font-bold text-slate-800 tabular-nums">
+                                                    {Number(lead.added_staff_accounts || 0)}
                                                 </span>
                                             </td>
 

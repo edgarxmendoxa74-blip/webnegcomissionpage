@@ -77,6 +77,9 @@ interface Lead {
     created_at: string;
     webdev?: { name: string };
     paid_stamped_at?: string | null;
+    branch_monthly_price?: number;
+    number_of_branch?: number;
+    added_staff_accounts?: number;
 }
 
 interface ProfileData {
@@ -143,6 +146,9 @@ export const EmployeeDashboard: React.FC = () => {
         commission_rate: 10,
         month: new Date().toLocaleString('default', { month: 'long' }),
         date: new Date().toISOString().split('T')[0],
+        branch_monthly_price: 0,
+        number_of_branch: 0,
+        added_staff_accounts: 0,
     });
     const [proofFile, setProofFile] = useState<File | null>(null);
     const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -165,6 +171,9 @@ export const EmployeeDashboard: React.FC = () => {
         full_payment_date: '',
         paid_balance: 0,
         paid_balance_date: '',
+        branch_monthly_price: 0,
+        number_of_branch: 0,
+        added_staff_accounts: 0,
     });
     const [addProofFile, setAddProofFile] = useState<File | null>(null);
 
@@ -369,7 +378,10 @@ export const EmployeeDashboard: React.FC = () => {
             proof_image_url: lead.proof_image_url || '',
             commission_rate: Number(lead.commission_rate ?? workerRate),
             month: lead.month || new Date(lead.created_at || Date.now()).toLocaleString('default', { month: 'long' }),
-            date: leadDate
+            date: leadDate,
+            branch_monthly_price: Number(lead.branch_monthly_price || 0),
+            number_of_branch: Number(lead.number_of_branch || 0),
+            added_staff_accounts: Number(lead.added_staff_accounts || 0),
         });
         setProofFile(null);
         setShowEditModal(true);
@@ -575,6 +587,9 @@ export const EmployeeDashboard: React.FC = () => {
                     ? editForm.payment_status
                     : (balance <= 0 ? 'Fully Paid' : editForm.payment_status),
                 commission_rate: Math.min(100, Math.max(0, Number(editForm.commission_rate) || 0)),
+                branch_monthly_price: Number(editForm.branch_monthly_price) || 0,
+                number_of_branch: Number(editForm.number_of_branch) || 0,
+                added_staff_accounts: Number(editForm.added_staff_accounts) || 0,
                 month: editForm.month,
                 status: 'closed',
                 updated_at: new Date().toISOString()
@@ -634,6 +649,9 @@ export const EmployeeDashboard: React.FC = () => {
                 webdev_id: profile?.id || null,
                 month: addForm.month,
                 commission_rate: workerRate,
+                branch_monthly_price: Number(addForm.branch_monthly_price) || 0,
+                number_of_branch: Number(addForm.number_of_branch) || 0,
+                added_staff_accounts: Number(addForm.added_staff_accounts) || 0,
                 closed_at: createdAt,
                 created_at: createdAt
             });
@@ -659,6 +677,9 @@ export const EmployeeDashboard: React.FC = () => {
                 full_payment_date: '',
                 paid_balance: 0,
                 paid_balance_date: '',
+                branch_monthly_price: 0,
+                number_of_branch: 0,
+                added_staff_accounts: 0,
             });
             setAddProofFile(null);
             fetchLeads();
@@ -1359,6 +1380,13 @@ export const EmployeeDashboard: React.FC = () => {
                                                             <th className="px-2 py-2 border-r border-slate-200 text-right">Downpayment</th>
                                                             <th className="px-2 py-2 border-r border-slate-200 text-right">Balance</th>
                                                             <th className="px-2 py-2 border-r border-slate-200 text-right">Commission</th>
+                                                            <th className="px-2 py-2 border-r border-slate-200 text-right">Received</th>
+                                                            <th className="px-2 py-2 border-r border-slate-200 text-right">To Receive</th>
+                                                            <th className="px-2 py-2 border-r border-slate-200 text-center">Date Issued</th>
+                                                            <th className="px-2 py-2 border-r border-slate-200 text-center">Stamp Paid Status</th>
+                                                            <th className="px-2 py-2 border-r border-slate-200 text-right">Branch Monthly</th>
+                                                            <th className="px-2 py-2 border-r border-slate-200 text-center">No. of Branch</th>
+                                                            <th className="px-2 py-2 border-r border-slate-200 text-center">Added Staff</th>
                                                             <th className="px-2 py-2 border-r border-slate-200">Sales Consultant</th>
                                                             <th className="px-2 py-2 border-r border-slate-200">Date</th>
                                                         </tr>
@@ -1399,6 +1427,31 @@ export const EmployeeDashboard: React.FC = () => {
                                                                 <td className="px-2 py-2 border-r border-slate-200 text-right font-bold text-emerald-700 tabular-nums">
                                                                     {lead.payment_status === 'Fully Paid' ? `₱${getCommission(lead).toLocaleString()}` : '—'}
                                                                 </td>
+                                                                <td className="px-2 py-2 border-r border-slate-200 text-right font-bold tabular-nums text-emerald-700">
+                                                                    {lead.payment_status === 'Fully Paid' ? `₱${(lead.paid_stamped_at ? getCommission(lead) : 0).toLocaleString()}` : '—'}
+                                                                </td>
+                                                                <td className="px-2 py-2 border-r border-slate-200 text-right font-bold tabular-nums text-amber-700">
+                                                                    {lead.payment_status === 'Fully Paid' ? `₱${(lead.paid_stamped_at ? 0 : getCommission(lead)).toLocaleString()}` : '—'}
+                                                                </td>
+                                                                <td className="px-2 py-2 border-r border-slate-200 text-center whitespace-nowrap text-slate-600 tabular-nums">
+                                                                    {lead.paid_stamped_at ? new Date(lead.paid_stamped_at).toLocaleDateString('en-PH', { month: 'numeric', day: 'numeric' }) : '—'}
+                                                                </td>
+                                                                <td className="px-2 py-2 border-r border-slate-200 text-center whitespace-nowrap">
+                                                                    {lead.paid_stamped_at ? (
+                                                                        <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-emerald-100 text-emerald-800">PAID</span>
+                                                                    ) : lead.payment_status === 'Fully Paid' ? (
+                                                                        <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-100 text-amber-700">Pending</span>
+                                                                    ) : '—'}
+                                                                </td>
+                                                                <td className="px-2 py-2 border-r border-slate-200 text-right font-bold tabular-nums text-slate-700">
+                                                                    ₱{Number(lead.branch_monthly_price || 0).toLocaleString()}
+                                                                </td>
+                                                                <td className="px-2 py-2 border-r border-slate-200 text-center font-bold tabular-nums text-slate-700">
+                                                                    {Number(lead.number_of_branch || 0)}
+                                                                </td>
+                                                                <td className="px-2 py-2 border-r border-slate-200 text-center font-bold tabular-nums text-slate-700">
+                                                                    {Number(lead.added_staff_accounts || 0)}
+                                                                </td>
                                                                 <td className="px-2 py-2 border-r border-slate-200 whitespace-nowrap text-slate-700">
                                                                     {lead.webdev?.name || 'Unassigned'}
                                                                 </td>
@@ -1435,6 +1488,13 @@ export const EmployeeDashboard: React.FC = () => {
                                                     <th className="px-3 py-2.5 border-r border-slate-200">Status</th>
                                                     <th className="px-3 py-2.5 border-r border-slate-200 text-right bg-rose-50/40 text-rose-900">Balance</th>
                                                     <th className="px-3 py-2.5 border-r border-slate-200 text-right bg-emerald-50/40 text-emerald-900">Commission</th>
+                                                    <th className="px-3 py-2.5 border-r border-slate-200 text-right bg-emerald-50/40 text-emerald-900">Received</th>
+                                                    <th className="px-3 py-2.5 border-r border-slate-200 text-right bg-amber-50/60 text-amber-900">To Receive</th>
+                                                    <th className="px-3 py-2.5 border-r border-slate-200 text-center text-slate-700">Date Issued</th>
+                                                    <th className="px-3 py-2.5 border-r border-slate-200 text-center text-slate-700">Stamp Paid Status</th>
+                                                    <th className="px-3 py-2.5 border-r border-slate-200 text-right text-slate-700">Branch Monthly Price</th>
+                                                    <th className="px-3 py-2.5 border-r border-slate-200 text-center text-slate-700">Number of Branch</th>
+                                                    <th className="px-3 py-2.5 border-r border-slate-200 text-center text-slate-700">Added Staff Accounts</th>
                                                     <th className="px-3 py-2.5 border-r border-slate-200 text-center w-14">Proof</th>
                                                     <th className="px-3 py-2.5 text-right w-24">Actions</th>
                                                 </tr>
@@ -1779,6 +1839,96 @@ export const EmployeeDashboard: React.FC = () => {
                                                                 )}
                                                             </td>
 
+                                                            {/* Received */}
+                                                            <td className="px-3 py-2 border-r border-slate-200 text-right whitespace-nowrap bg-emerald-50/20">
+                                                                <span className={cn("font-black tabular-nums", lead.paid_stamped_at ? "text-emerald-700" : "text-slate-300")}>
+                                                                    {isFullyPaid ? (lead.paid_stamped_at ? `₱${getCommission(lead).toLocaleString()}` : '—') : '—'}
+                                                                </span>
+                                                            </td>
+
+                                                            {/* To Receive */}
+                                                            <td className="px-3 py-2 border-r border-slate-200 text-right whitespace-nowrap bg-amber-50/20">
+                                                                <span className={cn("font-black tabular-nums", !lead.paid_stamped_at && isFullyPaid ? "text-amber-600" : "text-slate-300")}>
+                                                                    {isFullyPaid ? (!lead.paid_stamped_at ? `₱${getCommission(lead).toLocaleString()}` : '—') : '—'}
+                                                                </span>
+                                                            </td>
+
+                                                            {/* Date Issued */}
+                                                            <td className="px-3 py-2 border-r border-slate-200 text-center whitespace-nowrap text-slate-600 tabular-nums text-[11px]">
+                                                                {lead.paid_stamped_at
+                                                                    ? new Date(lead.paid_stamped_at).toLocaleDateString('en-PH', { month: 'numeric', day: 'numeric' })
+                                                                    : <span className="text-slate-300">—</span>}
+                                                            </td>
+
+                                                            {/* Stamp Paid Status */}
+                                                            <td className="px-3 py-2 border-r border-slate-200 text-center whitespace-nowrap">
+                                                                {lead.paid_stamped_at ? (
+                                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                                                        ✓ Released
+                                                                    </span>
+                                                                ) : isFullyPaid ? (
+                                                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-700 border border-amber-300">
+                                                                        Pending
+                                                                    </span>
+                                                                ) : (
+                                                                    <span className="text-slate-300 text-[10px]">—</span>
+                                                                )}
+                                                            </td>
+
+                                                            {/* Branch Monthly Subscription Price */}
+                                                            <td className="px-3 py-2 border-r border-slate-200 text-right whitespace-nowrap">
+                                                                {editing ? (
+                                                                    <input
+                                                                        type="number"
+                                                                        title="Branch Monthly Subscription Price"
+                                                                        placeholder="0"
+                                                                        className={cn(inputCls, 'w-20 text-right')}
+                                                                        value={editForm.branch_monthly_price || ''}
+                                                                        onChange={(e) => setEditForm({ ...editForm, branch_monthly_price: Number(e.target.value) })}
+                                                                    />
+                                                                ) : (
+                                                                    <span className="font-semibold text-slate-800 tabular-nums">
+                                                                        ₱{Number(lead.branch_monthly_price || 0).toLocaleString()}
+                                                                    </span>
+                                                                )}
+                                                            </td>
+
+                                                            {/* Number of Branch */}
+                                                            <td className="px-3 py-2 border-r border-slate-200 text-center whitespace-nowrap">
+                                                                {editing ? (
+                                                                    <input
+                                                                        type="number"
+                                                                        title="Number of Branch"
+                                                                        placeholder="0"
+                                                                        className={cn(inputCls, 'w-14 text-center')}
+                                                                        value={editForm.number_of_branch || ''}
+                                                                        onChange={(e) => setEditForm({ ...editForm, number_of_branch: Number(e.target.value) })}
+                                                                    />
+                                                                ) : (
+                                                                    <span className="font-bold text-slate-800 tabular-nums">
+                                                                        {Number(lead.number_of_branch || 0)}
+                                                                    </span>
+                                                                )}
+                                                            </td>
+
+                                                            {/* Added Staff Accounts */}
+                                                            <td className="px-3 py-2 border-r border-slate-200 text-center whitespace-nowrap">
+                                                                {editing ? (
+                                                                    <input
+                                                                        type="number"
+                                                                        title="Added Staff Accounts"
+                                                                        placeholder="0"
+                                                                        className={cn(inputCls, 'w-14 text-center')}
+                                                                        value={editForm.added_staff_accounts || ''}
+                                                                        onChange={(e) => setEditForm({ ...editForm, added_staff_accounts: Number(e.target.value) })}
+                                                                    />
+                                                                ) : (
+                                                                    <span className="font-bold text-slate-800 tabular-nums">
+                                                                        {Number(lead.added_staff_accounts || 0)}
+                                                                    </span>
+                                                                )}
+                                                            </td>
+
                                                             {/* Proof Thumbnail */}
                                                             <td className="px-2 py-2 border-r border-slate-200 text-center">
                                                                 {editing ? (
@@ -1906,6 +2056,16 @@ export const EmployeeDashboard: React.FC = () => {
                                                         <div>₱{filteredLeads.reduce((s, l) => s + getCommission(l), 0).toLocaleString()}</div>
                                                         <span className="block text-[9px] text-emerald-600 font-semibold tracking-normal">₱300/₱250 Com</span>
                                                     </td>
+                                                    {/* Total Received */}
+                                                    <td className="px-3 py-3 border-r border-slate-300 text-right tabular-nums text-emerald-700 font-black bg-emerald-50/50">
+                                                        ₱{filteredLeads.filter(l => l.paid_stamped_at && l.payment_status === 'Fully Paid').reduce((s, l) => s + getCommission(l), 0).toLocaleString()}
+                                                    </td>
+                                                    {/* Total To Receive */}
+                                                    <td className="px-3 py-3 border-r border-slate-300 text-right tabular-nums text-amber-700 font-black bg-amber-50/30">
+                                                        ₱{filteredLeads.filter(l => !l.paid_stamped_at && l.payment_status === 'Fully Paid').reduce((s, l) => s + getCommission(l), 0).toLocaleString()}
+                                                    </td>
+                                                    <td className="px-3 py-3 border-r border-slate-300"></td>
+                                                    <td className="px-3 py-3 border-r border-slate-300"></td>
                                                     <td className="px-3 py-3 border-r border-slate-300"></td>
                                                     <td className="px-3 py-3"></td>
                                                 </tr>
@@ -2577,6 +2737,7 @@ export const EmployeeDashboard: React.FC = () => {
                     </div>
                 )}
 
+                <AnimatePresence>
                 {showAddModal && (
                     <motion.div
                         role="dialog"
@@ -2760,6 +2921,37 @@ export const EmployeeDashboard: React.FC = () => {
                                     />
                                 </div>
 
+                                {/* Branch & Staff Details */}
+                                <div className="bg-zinc-50 rounded-2xl border border-zinc-200 p-4 space-y-3">
+                                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Branch &amp; Staff Add-ons</p>
+                                    <div className="space-y-1.5">
+                                        <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Branch Monthly Subscription Price (₱)</label>
+                                        <input type="number" min="0" placeholder="0"
+                                            className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black"
+                                            value={addForm.branch_monthly_price || ''}
+                                            onChange={(e) => setAddForm({ ...addForm, branch_monthly_price: Number(e.target.value) || 0 })}
+                                        />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Number of Branch</label>
+                                            <input type="number" min="0" placeholder="0"
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black"
+                                                value={addForm.number_of_branch || ''}
+                                                onChange={(e) => setAddForm({ ...addForm, number_of_branch: Number(e.target.value) || 0 })}
+                                            />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Added Staff Accounts</label>
+                                            <input type="number" min="0" placeholder="0"
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black"
+                                                value={addForm.added_staff_accounts || ''}
+                                                onChange={(e) => setAddForm({ ...addForm, added_staff_accounts: Number(e.target.value) || 0 })}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
                                 {/* Proof of Payment */}
                                 <div className="space-y-1.5">
                                     <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Proof of Payment (Image)</span>
@@ -2790,6 +2982,7 @@ export const EmployeeDashboard: React.FC = () => {
                         </form>
                     </motion.div>
                 )}
+                </AnimatePresence>
 
                 {/* UNIVERSAL EDIT CLIENT DEAL MODAL (MOBILE & PC) */}
                 {showEditModal && editingId && (
@@ -2955,6 +3148,46 @@ export const EmployeeDashboard: React.FC = () => {
                                         <label className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Commission (%)</label>
                                         <input type="number" value={editForm.commission_rate || ''} onChange={(e) => setEditForm({ ...editForm, commission_rate: Number(e.target.value) || 0 })}
                                             className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl font-bold text-sm outline-none focus:border-black" placeholder="10" />
+                                    </div>
+                                </div>
+
+                                {/* Branch & Staff Add-ons */}
+                                <div className="bg-zinc-50 rounded-2xl border border-zinc-200 p-4 space-y-3">
+                                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Branch &amp; Staff Add-ons</p>
+                                    <div className="space-y-1.5">
+                                        <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Branch Monthly Subscription Price (₱)</label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            value={editForm.branch_monthly_price || ''}
+                                            onChange={(e) => setEditForm({ ...editForm, branch_monthly_price: Number(e.target.value) || 0 })}
+                                            className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black"
+                                            placeholder="0"
+                                        />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Number of Branch</label>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                value={editForm.number_of_branch || ''}
+                                                onChange={(e) => setEditForm({ ...editForm, number_of_branch: Number(e.target.value) || 0 })}
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black"
+                                                placeholder="0"
+                                            />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Added Staff Accounts</label>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                value={editForm.added_staff_accounts || ''}
+                                                onChange={(e) => setEditForm({ ...editForm, added_staff_accounts: Number(e.target.value) || 0 })}
+                                                className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black"
+                                                placeholder="0"
+                                            />
+                                        </div>
                                     </div>
                                 </div>
 
