@@ -1545,7 +1545,7 @@ export const EmployeeDashboard: React.FC = () => {
                                                                             </button>
                                                                         </div>
                                                                         <input
-                                                                            type="number"
+                                                                            type="number" step="any"
                                                                             title="Package Value"
                                                                             placeholder="0"
                                                                             className={cn(inputCls, 'w-20 text-right')}
@@ -1570,7 +1570,7 @@ export const EmployeeDashboard: React.FC = () => {
                                                                 {editing ? (
                                                                     <div className="space-y-1">
                                                                         <input
-                                                                            type="number"
+                                                                            type="number" step="any"
                                                                             title="Down Payment"
                                                                             placeholder="0"
                                                                             className={cn(inputCls, 'w-20 text-right')}
@@ -1604,7 +1604,7 @@ export const EmployeeDashboard: React.FC = () => {
                                                                 {editing ? (
                                                                     <div className="space-y-1">
                                                                         <input
-                                                                            type="number"
+                                                                            type="number" step="any"
                                                                             title="Full Payment"
                                                                             placeholder="0"
                                                                             className={cn(inputCls, 'w-20 text-right')}
@@ -1638,7 +1638,7 @@ export const EmployeeDashboard: React.FC = () => {
                                                                 {editing ? (
                                                                     <div className="space-y-1">
                                                                         <input
-                                                                            type="number"
+                                                                            type="number" step="any"
                                                                             title="Paid Balance"
                                                                             placeholder="0"
                                                                             className={cn(inputCls, 'w-20 text-right')}
@@ -1671,7 +1671,7 @@ export const EmployeeDashboard: React.FC = () => {
                                                             <td className="px-3 py-2 border-r border-slate-200 text-right whitespace-nowrap">
                                                                 {editing ? (
                                                                     <input
-                                                                        type="number"
+                                                                        type="number" step="any"
                                                                         title="Tip"
                                                                         placeholder="0"
                                                                         className={cn(inputCls, 'w-16 text-right')}
@@ -1739,7 +1739,7 @@ export const EmployeeDashboard: React.FC = () => {
                                                                 {editing ? (
                                                                     <div className="flex items-center justify-end gap-1">
                                                                         <input
-                                                                            type="number"
+                                                                            type="number" step="any"
                                                                             title="Commission %"
                                                                             placeholder="0"
                                                                             min={0}
@@ -1802,7 +1802,7 @@ export const EmployeeDashboard: React.FC = () => {
                                                             <td className="px-3 py-2 border-r border-slate-200 text-right whitespace-nowrap">
                                                                 {editing ? (
                                                                     <input
-                                                                        type="number"
+                                                                        type="number" step="any"
                                                                         title="Branch Monthly Subscription Price"
                                                                         placeholder="0"
                                                                         className={cn(inputCls, 'w-20 text-right')}
@@ -1820,7 +1820,7 @@ export const EmployeeDashboard: React.FC = () => {
                                                             <td className="px-3 py-2 border-r border-slate-200 text-center whitespace-nowrap">
                                                                 {editing ? (
                                                                     <input
-                                                                        type="number"
+                                                                        type="number" step="any"
                                                                         title="Number of Branch"
                                                                         placeholder="0"
                                                                         className={cn(inputCls, 'w-14 text-center')}
@@ -1838,7 +1838,7 @@ export const EmployeeDashboard: React.FC = () => {
                                                             <td className="px-3 py-2 border-r border-slate-200 text-center whitespace-nowrap">
                                                                 {editing ? (
                                                                     <input
-                                                                        type="number"
+                                                                        type="number" step="any"
                                                                         title="Added Staff Accounts"
                                                                         placeholder="0"
                                                                         className={cn(inputCls, 'w-14 text-center')}
@@ -2652,7 +2652,7 @@ export const EmployeeDashboard: React.FC = () => {
                                     <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Package Price (₱)</span>
                                     <div className="relative">
                                         <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-zinc-400">₱</span>
-                                        <input type="number" required title="Package Price" placeholder="0.00"
+                                        <input type="number" step="any" required title="Package Price" placeholder="0.00"
                                             className="w-full pl-8 pr-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl focus:border-black outline-none font-bold text-sm transition-all tabular-nums"
                                             value={addForm.deal_value || ''}
                                             onChange={(e) => setAddForm({ ...addForm, deal_value: Number(e.target.value) })}
@@ -2766,7 +2766,7 @@ export const EmployeeDashboard: React.FC = () => {
                                     <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Branch &amp; Staff Add-ons</p>
                                     <div className="space-y-1.5">
                                         <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Branch Monthly Subscription Price (₱)</label>
-                                        <input type="number" min="0" placeholder="0"
+                                        <input type="number" step="any" min="0" placeholder="0"
                                             className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black"
                                             value={addForm.branch_monthly_price || ''}
                                             onChange={(e) => setAddForm({ ...addForm, branch_monthly_price: Number(e.target.value) || 0 })}
@@ -2775,7 +2775,7 @@ export const EmployeeDashboard: React.FC = () => {
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="space-y-1.5">
                                             <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Number of Branch</label>
-                                            <input type="number" min="0" placeholder="0"
+                                            <input type="number" step="any" min="0" placeholder="0"
                                                 className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black"
                                                 value={addForm.number_of_branch || ''}
                                                 onChange={(e) => setAddForm({ ...addForm, number_of_branch: Number(e.target.value) || 0 })}
@@ -2783,7 +2783,7 @@ export const EmployeeDashboard: React.FC = () => {
                                         </div>
                                         <div className="space-y-1.5">
                                             <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Added Staff Accounts</label>
-                                            <input type="number" min="0" placeholder="0"
+                                            <input type="number" step="any" min="0" placeholder="0"
                                                 className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black"
                                                 value={addForm.added_staff_accounts || ''}
                                                 onChange={(e) => setAddForm({ ...addForm, added_staff_accounts: Number(e.target.value) || 0 })}
@@ -2895,7 +2895,7 @@ export const EmployeeDashboard: React.FC = () => {
                                     <div className="relative">
                                         <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-zinc-400 text-sm">₱</span>
                                         <input
-                                            type="number"
+                                            type="number" step="any"
                                             value={editForm.deal_value || ''}
                                             onChange={(e) => setEditForm({ ...editForm, deal_value: Number(e.target.value) || 0 })}
                                             placeholder="0"
@@ -2932,7 +2932,7 @@ export const EmployeeDashboard: React.FC = () => {
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="space-y-1.5">
                                             <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Amount (₱)</label>
-                                            <input type="number" value={editForm.down_payment || ''} onChange={(e) => setEditForm({ ...editForm, down_payment: Number(e.target.value) || 0 })}
+                                            <input type="number" step="any" value={editForm.down_payment || ''} onChange={(e) => setEditForm({ ...editForm, down_payment: Number(e.target.value) || 0 })}
                                                 className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black" placeholder="0" />
                                         </div>
                                         <div className="space-y-1.5">
@@ -2949,7 +2949,7 @@ export const EmployeeDashboard: React.FC = () => {
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="space-y-1.5">
                                             <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Amount (₱)</label>
-                                            <input type="number" value={editForm.full_payment || ''} onChange={(e) => setEditForm({ ...editForm, full_payment: Number(e.target.value) || 0 })}
+                                            <input type="number" step="any" value={editForm.full_payment || ''} onChange={(e) => setEditForm({ ...editForm, full_payment: Number(e.target.value) || 0 })}
                                                 className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black" placeholder="0" />
                                         </div>
                                         <div className="space-y-1.5">
@@ -2966,7 +2966,7 @@ export const EmployeeDashboard: React.FC = () => {
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="space-y-1.5">
                                             <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Amount (₱)</label>
-                                            <input type="number" value={editForm.paid_balance || ''} onChange={(e) => setEditForm({ ...editForm, paid_balance: Number(e.target.value) || 0 })}
+                                            <input type="number" step="any" value={editForm.paid_balance || ''} onChange={(e) => setEditForm({ ...editForm, paid_balance: Number(e.target.value) || 0 })}
                                                 className="w-full px-3 py-2.5 bg-white border border-zinc-200 rounded-xl font-bold text-sm outline-none focus:border-black" placeholder="0" />
                                         </div>
                                         <div className="space-y-1.5">
@@ -2981,12 +2981,12 @@ export const EmployeeDashboard: React.FC = () => {
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1.5">
                                         <label className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Client Tip (₱)</label>
-                                        <input type="number" value={editForm.tip || ''} onChange={(e) => setEditForm({ ...editForm, tip: Number(e.target.value) || 0 })}
+                                        <input type="number" step="any" value={editForm.tip || ''} onChange={(e) => setEditForm({ ...editForm, tip: Number(e.target.value) || 0 })}
                                             className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl font-bold text-sm outline-none focus:border-black" placeholder="0" />
                                     </div>
                                     <div className="space-y-1.5">
                                         <label className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block">Commission (%)</label>
-                                        <input type="number" value={editForm.commission_rate || ''} onChange={(e) => setEditForm({ ...editForm, commission_rate: Number(e.target.value) || 0 })}
+                                        <input type="number" step="any" value={editForm.commission_rate || ''} onChange={(e) => setEditForm({ ...editForm, commission_rate: Number(e.target.value) || 0 })}
                                             className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl font-bold text-sm outline-none focus:border-black" placeholder="10" />
                                     </div>
                                 </div>
@@ -2997,7 +2997,7 @@ export const EmployeeDashboard: React.FC = () => {
                                     <div className="space-y-1.5">
                                         <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Branch Monthly Subscription Price (₱)</label>
                                         <input
-                                            type="number"
+                                            type="number" step="any"
                                             min="0"
                                             value={editForm.branch_monthly_price || ''}
                                             onChange={(e) => setEditForm({ ...editForm, branch_monthly_price: Number(e.target.value) || 0 })}
@@ -3009,7 +3009,7 @@ export const EmployeeDashboard: React.FC = () => {
                                         <div className="space-y-1.5">
                                             <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Number of Branch</label>
                                             <input
-                                                type="number"
+                                                type="number" step="any"
                                                 min="0"
                                                 value={editForm.number_of_branch || ''}
                                                 onChange={(e) => setEditForm({ ...editForm, number_of_branch: Number(e.target.value) || 0 })}
@@ -3020,7 +3020,7 @@ export const EmployeeDashboard: React.FC = () => {
                                         <div className="space-y-1.5">
                                             <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">Added Staff Accounts</label>
                                             <input
-                                                type="number"
+                                                type="number" step="any"
                                                 min="0"
                                                 value={editForm.added_staff_accounts || ''}
                                                 onChange={(e) => setEditForm({ ...editForm, added_staff_accounts: Number(e.target.value) || 0 })}
