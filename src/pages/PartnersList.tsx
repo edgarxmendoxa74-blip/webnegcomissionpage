@@ -31,7 +31,7 @@ export function PartnersList() {
   const [selected, setSelected]           = useState<PartnerApplication | null>(null);
   const [updatingId, setUpdatingId]       = useState<string | null>(null);
   const [newCount, setNewCount]           = useState(0);
-  const [viewMode, setViewMode]           = useState<ViewMode>('grid');
+  const [viewMode, setViewMode]           = useState<ViewMode>('sheet');
   const [deleteTarget, setDeleteTarget]   = useState<PartnerApplication | null>(null);
   const [isDeleting, setIsDeleting]       = useState(false);
   const [deleteError, setDeleteError]     = useState<string | null>(null);
@@ -258,19 +258,8 @@ export function PartnersList() {
             <Download className="w-4 h-4" />
             Export CSV
           </motion.button>
-          {/* Grid / Sheet toggle */}
+          {/* Sheet / Grid toggle */}
           <div className="flex items-center rounded-lg border border-zinc-200 dark:border-zinc-700 overflow-hidden shrink-0">
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold transition-all ${
-                viewMode === 'grid'
-                  ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
-                  : 'bg-white dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-700'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              Grid
-            </button>
             <button
               onClick={() => setViewMode('sheet')}
               className={`flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold transition-all ${
@@ -281,6 +270,17 @@ export function PartnersList() {
             >
               <List className="w-3.5 h-3.5" />
               Sheet
+            </button>
+            <button
+              onClick={() => setViewMode('grid')}
+              className={`flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold transition-all ${
+                viewMode === 'grid'
+                  ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900'
+                  : 'bg-white dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-700'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              Grid
             </button>
           </div>
         </div>
@@ -417,17 +417,17 @@ export function PartnersList() {
         /* ── SHEET VIEW ── */
         <div className="bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[900px]">
+            <table className="w-full text-sm min-w-[860px]">
               <thead>
                 <tr className="bg-zinc-50 dark:bg-zinc-700/50 border-b border-zinc-200 dark:border-zinc-700">
-                  <th className="px-4 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Partner</th>
-                  <th className="px-4 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Email</th>
-                  <th className="px-4 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Mobile</th>
-                  <th className="px-4 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Address</th>
-                  <th className="px-4 py-3 text-right text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Offered</th>
-                  <th className="px-4 py-3 text-right text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Markup</th>
-                  <th className="px-4 py-3 text-center text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Status</th>
-                  <th className="px-4 py-3 text-center text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Actions</th>
+                  <th className="px-3 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Partner</th>
+                  <th className="px-3 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Email</th>
+                  <th className="px-3 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Mobile</th>
+                  <th className="px-3 py-3 text-left text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Address</th>
+                  <th className="px-3 py-3 text-right text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Offered</th>
+                  <th className="px-3 py-3 text-right text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Markup</th>
+                  <th className="px-3 py-3 text-center text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Status</th>
+                  <th className="sticky lg:static right-0 z-10 bg-zinc-50 dark:bg-zinc-800 lg:bg-transparent lg:shadow-none px-3 py-3 text-center text-xs font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400 shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.15)]">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -447,7 +447,7 @@ export function PartnersList() {
                         }`}
                       >
                         {/* name + photo */}
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-3">
                           <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-full overflow-hidden bg-zinc-200 dark:bg-zinc-700 shrink-0">
                               {partner.profile_picture_url ? (
@@ -459,24 +459,24 @@ export function PartnersList() {
                               )}
                             </div>
                             <div>
-                              <p className="font-black text-zinc-900 dark:text-white text-sm leading-tight">{partner.full_name}</p>
+                              <p className="font-black text-zinc-900 dark:text-white text-sm leading-tight whitespace-nowrap">{partner.full_name}</p>
                               <p className="text-xs text-zinc-400 truncate max-w-[140px]">{partner.business_name}</p>
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400 max-w-[160px] truncate">{partner.email}</td>
-                        <td className="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400 whitespace-nowrap">{partner.mobile_number}</td>
-                        <td className="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400 max-w-[160px] truncate">{partner.business_address}</td>
-                        <td className="px-4 py-3 text-right font-black text-[#E8191A] whitespace-nowrap">₱{partner.offered_price.toLocaleString()}</td>
-                        <td className="px-4 py-3 text-right font-black text-green-600 dark:text-green-400 whitespace-nowrap">₱{partner.markup.toLocaleString()}</td>
-                        <td className="px-4 py-3 text-center">
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${cfg.bg} ${cfg.text}`}>
+                        <td className="px-3 py-3 text-xs text-zinc-600 dark:text-zinc-400"><div className="max-w-[150px] truncate" title={partner.email}>{partner.email}</div></td>
+                        <td className="px-3 py-3 text-xs text-zinc-600 dark:text-zinc-400 whitespace-nowrap">{partner.mobile_number}</td>
+                        <td className="px-3 py-3 text-xs text-zinc-600 dark:text-zinc-400"><div className="max-w-[110px] truncate" title={partner.business_address}>{partner.business_address}</div></td>
+                        <td className="px-3 py-3 text-right font-black text-[#E8191A] whitespace-nowrap">₱{partner.offered_price.toLocaleString()}</td>
+                        <td className="px-3 py-3 text-right font-black text-green-600 dark:text-green-400 whitespace-nowrap">₱{partner.markup.toLocaleString()}</td>
+                        <td className="px-3 py-3 text-center">
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${cfg.bg} ${cfg.text}`}>
                             <StatusIcon className="w-3 h-3" />
                             {cfg.label}
                           </span>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center justify-center gap-1.5">
+                        <td className="sticky lg:static right-0 bg-white dark:bg-zinc-800 lg:bg-transparent px-3 py-3 shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.15)] lg:shadow-none">
+                          <div className="flex items-center justify-center gap-1">
                             {st !== 'approved' && (
                               <button onClick={() => handleStatusChange(partner.id!, 'approved')}
                                 disabled={updatingId === partner.id}
