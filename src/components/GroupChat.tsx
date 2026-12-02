@@ -461,8 +461,7 @@ export const GroupChat: React.FC = () => {
                     <motion.div
                         role="dialog"
                         aria-label="Group Chat"
-                        className="fixed inset-0 z-[55] flex flex-col bg-zinc-50"
-                        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+                        className="fixed inset-0 h-dvh z-[55] flex flex-col bg-zinc-50 overflow-hidden"
                         initial={{ x: '100%' }}
                         animate={{ x: 0 }}
                         exit={{ x: '100%' }}
@@ -521,10 +520,10 @@ export const GroupChat: React.FC = () => {
                                         {/* Avatar — other side only */}
                                         {!own
                                             ? <Avatar name={msg.sender?.name || '?'} photoUrl={msg.sender?.photo_url} isOwner={msg.sender?.is_owner} size={8} />
-                                            : <div className="w-8 shrink-0" />
+                                            : <div className="hidden sm:block w-8 shrink-0" />
                                         }
 
-                                        <div className={cn("flex flex-col max-w-[72%] sm:max-w-[60%] gap-0.5", own ? "items-end" : "items-start")}>
+                                        <div className={cn("flex flex-col max-w-[80%] sm:max-w-[65%] gap-0.5", own ? "items-end" : "items-start")}>
                                             {/* Sender name */}
                                             {!own && (
                                                 <div className="flex items-center gap-1 px-1">
@@ -599,7 +598,7 @@ export const GroupChat: React.FC = () => {
                                                 {own && msg.content && (
                                                     <button
                                                         onClick={() => startEdit(msg)}
-                                                        className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-zinc-300 hover:text-blue-400 hover:bg-blue-50 transition-all"
+                                                        className="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 p-1 rounded-lg text-zinc-400 sm:text-zinc-300 hover:text-blue-400 hover:bg-blue-50 transition-all"
                                                         title="Edit"
                                                     >
                                                         <Edit2 className="w-3 h-3" />
@@ -608,7 +607,7 @@ export const GroupChat: React.FC = () => {
                                                 {(own || profile?.is_owner) && (
                                                     <button
                                                         onClick={() => deleteMsg(msg.id)}
-                                                        className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-zinc-300 hover:text-red-400 hover:bg-red-50 transition-all"
+                                                        className="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 p-1 rounded-lg text-zinc-400 sm:text-zinc-300 hover:text-red-400 hover:bg-red-50 transition-all"
                                                         title="Delete"
                                                     >
                                                         <Trash2 className="w-3 h-3" />
@@ -696,7 +695,7 @@ export const GroupChat: React.FC = () => {
                         </AnimatePresence>
 
                         {/* ── Input bar ── */}
-                        <div className="shrink-0 bg-white border-t border-zinc-200 px-3 py-2 flex items-end gap-2">
+                        <div className="shrink-0 bg-white border-t border-zinc-200 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-end gap-2">
                             <input ref={fileInputRef} type="file" className="hidden"
                                 accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.zip"
                                 onChange={(e) => { const f = e.target.files?.[0]; if (f) sendFile(f); }}
@@ -705,13 +704,14 @@ export const GroupChat: React.FC = () => {
                             <button type="button"
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={uploading || sending}
-                                className="w-10 h-10 shrink-0 rounded-xl bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-500 transition-colors disabled:opacity-40 active:scale-95"
+                                aria-label="Attach file"
+                                className="w-[42px] h-[42px] shrink-0 rounded-xl bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-500 transition-colors disabled:opacity-40 active:scale-95"
                             >
                                 {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Paperclip className="w-4 h-4" />}
                             </button>
 
                             {/* Textarea */}
-                            <div className="relative flex-1">
+                            <div className="relative flex-1 min-w-0">
                                 <textarea
                                     ref={textareaRef}
                                     rows={1}
@@ -723,7 +723,7 @@ export const GroupChat: React.FC = () => {
                                         if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
                                     }}
                                     placeholder="Message… type @ to mention"
-                                    className="w-full resize-none bg-zinc-50 border border-zinc-200 rounded-2xl px-4 py-2.5 text-sm outline-none focus:border-purple-400 focus:bg-white transition-colors leading-relaxed"
+                                    className="block w-full resize-none bg-zinc-50 border border-zinc-200 rounded-2xl px-3.5 py-2.5 text-sm outline-none focus:border-purple-400 focus:bg-white transition-colors leading-snug"
                                     style={{ minHeight: 42, maxHeight: 120 }}
                                 />
                             </div>
@@ -732,7 +732,8 @@ export const GroupChat: React.FC = () => {
                             <button type="button"
                                 onClick={send}
                                 disabled={!text.trim() || sending}
-                                className="w-10 h-10 shrink-0 rounded-xl text-white flex items-center justify-center transition-all disabled:opacity-30 active:scale-95"
+                                aria-label="Send message"
+                                className="w-[42px] h-[42px] shrink-0 rounded-xl text-white flex items-center justify-center transition-all disabled:opacity-30 active:scale-95"
                                 style={{ background: MG }}
                             >
                                 {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}

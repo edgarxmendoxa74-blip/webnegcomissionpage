@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download, Pencil, Plus, Trash2, X, Info } from 'lucide-react';
+import { ArrowLeft, Download, Pencil, Plus, Trash2, X, Info } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 
@@ -298,6 +298,126 @@ export const EmployeeDailyAudit: React.FC<{ workerId: string; rate: number }> = 
         setShowExportModal(false);
     };
 
+    if (showRecordModal) {
+        return (
+            <div className="max-w-2xl mx-auto space-y-5 animate-in fade-in duration-300">
+                <div className="flex items-center justify-between gap-3">
+                    <button
+                        type="button"
+                        onClick={() => setShowRecordModal(false)}
+                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-zinc-200 hover:bg-zinc-50 text-xs font-black uppercase tracking-wider text-ink transition-colors cursor-pointer"
+                    >
+                        <ArrowLeft className="w-4 h-4" />
+                        Back
+                    </button>
+                    <div className="text-right">
+                        <p className="text-[8px] font-black text-zinc-400 uppercase tracking-[0.25em]">Daily Audit</p>
+                        <h2 className="text-lg sm:text-xl font-black tracking-tight text-ink uppercase">
+                            {editingId ? 'Edit Record' : 'Add Record'}
+                        </h2>
+                    </div>
+                </div>
+
+                <form
+                    onSubmit={saveRecord}
+                    className="bg-white rounded-3xl border border-zinc-200 shadow-sm p-5 sm:p-7 space-y-4"
+                >
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                            <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block px-1">Date</span>
+                            <input
+                                type="date"
+                                value={recDate}
+                                max={toInputDate(new Date())}
+                                onChange={(e) => setRecDate(e.target.value)}
+                                className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl text-sm font-bold outline-none focus:border-ink focus:bg-white transition-colors"
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block px-1">Client Name</span>
+                            <input
+                                autoFocus
+                                value={recName}
+                                onChange={(e) => setRecName(e.target.value)}
+                                placeholder="Name of client"
+                                className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl text-sm font-bold outline-none focus:border-ink focus:bg-white transition-colors"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                            <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block px-1">Phone Number</span>
+                            <input
+                                type="tel"
+                                inputMode="tel"
+                                value={recPhone}
+                                onChange={(e) => setRecPhone(e.target.value)}
+                                placeholder="09xx-xxx-xxxx"
+                                className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl text-sm font-bold outline-none focus:border-ink focus:bg-white transition-colors"
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block px-1">Socials</span>
+                            <input
+                                value={recSocials}
+                                onChange={(e) => setRecSocials(e.target.value)}
+                                placeholder="Facebook / Instagram / TikTok link or handle"
+                                className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl text-sm font-bold outline-none focus:border-ink focus:bg-white transition-colors"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block px-1">Status</span>
+                        <input
+                            list="record-status-options"
+                            value={recStatus}
+                            onChange={(e) => setRecStatus(e.target.value)}
+                            placeholder="e.g. Pending, Closed"
+                            className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl text-sm font-bold outline-none focus:border-ink focus:bg-white transition-colors"
+                        />
+                        <datalist id="record-status-options">
+                            {RECORD_STATUS_SUGGESTIONS.map(s => <option key={s} value={s} />)}
+                        </datalist>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block px-1">Notes</span>
+                        <textarea
+                            rows={3}
+                            value={recNotes}
+                            onChange={(e) => setRecNotes(e.target.value)}
+                            placeholder="Optional notes about this client"
+                            className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-2xl text-sm font-bold outline-none focus:border-ink focus:bg-white transition-colors resize-none"
+                        />
+                    </div>
+
+                    {recError && (
+                        <p className="p-3 bg-red-50 border border-red-100 rounded-xl text-[10px] font-black text-red-600 uppercase tracking-widest">{recError}</p>
+                    )}
+
+                    <div className="flex items-center gap-3 pt-2">
+                        <button
+                            type="button"
+                            onClick={() => setShowRecordModal(false)}
+                            className="flex-1 sm:flex-none px-6 py-3.5 rounded-2xl border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 font-black uppercase tracking-widest text-[10px] transition-all cursor-pointer"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={recSaving}
+                            className="flex-1 py-3.5 bg-ink text-white rounded-2xl font-black uppercase tracking-widest text-[10px] hover:shadow-2xl hover:shadow-black/20 transition-all active:scale-95 disabled:opacity-40 cursor-pointer"
+                        >
+                            {recSaving ? 'Saving...' : editingId ? 'Save Changes' : 'Save Record'}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        );
+    }
+
     return (
         <div className="space-y-6">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -497,100 +617,6 @@ export const EmployeeDailyAudit: React.FC<{ workerId: string; rate: number }> = 
                             className="w-full py-3.5 bg-orange-500 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] hover:bg-orange-600 transition-all active:scale-95 disabled:opacity-40"
                         >
                             {exporting ? 'Exporting...' : 'Export CSV'}
-                        </button>
-                    </form>
-                </div>,
-                document.body
-            )}
-
-            {showRecordModal && createPortal(
-                <div
-                    className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
-                    onClick={() => setShowRecordModal(false)}
-                >
-                    <form
-                        onSubmit={saveRecord}
-                        onClick={(e) => e.stopPropagation()}
-                        className="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-4 sm:p-6 space-y-2.5 sm:space-y-4 max-h-[90vh] overflow-y-auto"
-                    >
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-black uppercase tracking-widest text-ink">{editingId ? 'Edit Record' : 'Add Record'}</h3>
-                            <button type="button" title="Close" onClick={() => setShowRecordModal(false)} className="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-black">
-                                <X className="w-4 h-4" />
-                            </button>
-                        </div>
-                        <div className="space-y-1 sm:space-y-1.5">
-                            <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block px-1">Date</span>
-                            <input
-                                type="date"
-                                value={recDate}
-                                max={toInputDate(new Date())}
-                                onChange={(e) => setRecDate(e.target.value)}
-                                className="w-full px-3 py-2 sm:px-4 sm:py-3 bg-zinc-50 border border-zinc-100 rounded-2xl text-xs sm:text-sm font-bold outline-none focus:border-ink"
-                            />
-                        </div>
-                        <div className="space-y-1 sm:space-y-1.5">
-                            <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block px-1">Client Name</span>
-                            <input
-                                autoFocus
-                                value={recName}
-                                onChange={(e) => setRecName(e.target.value)}
-                                placeholder="Name of client"
-                                className="w-full px-3 py-2 sm:px-4 sm:py-3 bg-zinc-50 border border-zinc-100 rounded-2xl text-xs sm:text-sm font-bold outline-none focus:border-ink"
-                            />
-                        </div>
-                        <div className="space-y-1 sm:space-y-1.5">
-                            <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block px-1">Phone Number</span>
-                            <input
-                                type="tel"
-                                inputMode="tel"
-                                value={recPhone}
-                                onChange={(e) => setRecPhone(e.target.value)}
-                                placeholder="09xx-xxx-xxxx"
-                                className="w-full px-3 py-2 sm:px-4 sm:py-3 bg-zinc-50 border border-zinc-100 rounded-2xl text-xs sm:text-sm font-bold outline-none focus:border-ink"
-                            />
-                        </div>
-                        <div className="space-y-1 sm:space-y-1.5">
-                            <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block px-1">Socials</span>
-                            <input
-                                value={recSocials}
-                                onChange={(e) => setRecSocials(e.target.value)}
-                                placeholder="Facebook / Instagram / TikTok link or handle"
-                                className="w-full px-3 py-2 sm:px-4 sm:py-3 bg-zinc-50 border border-zinc-100 rounded-2xl text-xs sm:text-sm font-bold outline-none focus:border-ink"
-                            />
-                        </div>
-                        <div className="space-y-1 sm:space-y-1.5">
-                            <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block px-1">Status</span>
-                            <input
-                                list="record-status-options"
-                                value={recStatus}
-                                onChange={(e) => setRecStatus(e.target.value)}
-                                placeholder="e.g. Pending, Closed"
-                                className="w-full px-3 py-2 sm:px-4 sm:py-3 bg-zinc-50 border border-zinc-100 rounded-2xl text-xs sm:text-sm font-bold outline-none focus:border-ink"
-                            />
-                            <datalist id="record-status-options">
-                                {RECORD_STATUS_SUGGESTIONS.map(s => <option key={s} value={s} />)}
-                            </datalist>
-                        </div>
-                        <div className="space-y-1 sm:space-y-1.5">
-                            <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest block px-1">Notes</span>
-                            <textarea
-                                rows={2}
-                                value={recNotes}
-                                onChange={(e) => setRecNotes(e.target.value)}
-                                placeholder="Optional notes about this client"
-                                className="w-full px-3 py-2 sm:px-4 sm:py-3 bg-zinc-50 border border-zinc-100 rounded-2xl text-xs sm:text-sm font-bold outline-none focus:border-ink resize-none"
-                            />
-                        </div>
-                        {recError && (
-                            <p className="p-3 bg-red-50 border border-red-100 rounded-xl text-[10px] font-black text-red-600 uppercase tracking-widest">{recError}</p>
-                        )}
-                        <button
-                            type="submit"
-                            disabled={recSaving}
-                            className="w-full py-2.5 sm:py-3.5 bg-ink text-white rounded-2xl font-black uppercase tracking-widest text-[10px] hover:shadow-2xl hover:shadow-black/20 transition-all active:scale-95 disabled:opacity-40"
-                        >
-                            {recSaving ? 'Saving...' : 'Save'}
                         </button>
                     </form>
                 </div>,
