@@ -29,6 +29,9 @@ import {
     BarChart3,
     CalendarClock,
     MoreVertical,
+    Coins,
+    Copy,
+    Check,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { clsx, type ClassValue } from 'clsx';
@@ -97,10 +100,12 @@ export const EmployeeDashboard: React.FC = () => {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [showAddModal, setShowAddModal] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
-    const [activeSection, setActiveSection] = useState<'deals' | 'subscriptions' | 'audit' | 'analytics' | 'profile'>('deals');
+    const [activeSection, setActiveSection] = useState<'deals' | 'commission' | 'subscriptions' | 'audit' | 'analytics' | 'profile'>('deals');
     const [showTerms, setShowTerms] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
     const userMenuRef = React.useRef<HTMLDivElement>(null);
+    const [copiedCommission, setCopiedCommission] = useState(false);
+    const [copiedRowId, setCopiedRowId] = useState<string | null>(null);
 
     React.useEffect(() => {
         if (!userMenuOpen) return;
@@ -475,6 +480,41 @@ export const EmployeeDashboard: React.FC = () => {
     const getBalance = (lead: Lead) =>
         dealBalance(lead, workerRate);
 
+    // ── Commission History ───────────────────────────────────────────────────
+    // Commission is only earned once a project is Fully Paid. Newest first,
+    // using the full-payment date when available.
+    const commissionHistory = leads
+        .filter(l => l.payment_status === 'Fully Paid')
+        .sort((a, b) =>
+            new Date(b.full_payment_date || b.created_at).getTime() -
+            new Date(a.full_payment_date || a.created_at).getTime()
+        );
+    const totalCommissionEarned = commissionHistory.reduce((sum, l) => sum + getCommission(l), 0);
+
+    const commissionRowDate = (l: Lead) => l.full_payment_date || (l.created_at ? l.created_at.split('T')[0] : '');
+    const commissionRowText = (l: Lead) =>
+        `${commissionRowDate(l)} | ${l.client_name} | ₱${getCommission(l).toLocaleString()}`;
+
+    const copyCommissionHistory = () => {
+        if (commissionHistory.length === 0) return;
+        const text = [
+            `COMMISSION HISTORY — ${profile?.name || 'Employee'}`,
+            `Total Commission: ₱${totalCommissionEarned.toLocaleString()}`,
+            `Clients Closed: ${commissionHistory.length}`,
+            '',
+            ...commissionHistory.map(commissionRowText),
+        ].join('\n');
+        navigator.clipboard?.writeText(text)
+            .then(() => { setCopiedCommission(true); setTimeout(() => setCopiedCommission(false), 2000); })
+            .catch(() => { /* clipboard unavailable */ });
+    };
+
+    const copyCommissionRow = (l: Lead) => {
+        navigator.clipboard?.writeText(commissionRowText(l))
+            .then(() => { setCopiedRowId(l.id); setTimeout(() => setCopiedRowId(null), 2000); })
+            .catch(() => { /* clipboard unavailable */ });
+    };
+
     const saveEdit = async (id: string) => {
         setIsSaving(true);
         try {
@@ -804,9 +844,10 @@ export const EmployeeDashboard: React.FC = () => {
             {/* Tab Switcher */}
             {/* Phone: bottom tab bar (same style as the owner side) */}
             <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-2xl border-t border-zinc-200 pb-safe" aria-label="Sections">
-                <div className="grid grid-cols-4 px-1 pt-1.5 pb-1.5">
+                <div className="grid grid-cols-5 px-1 pt-1.5 pb-1.5">
                     {([
                         { id: 'deals', label: 'My Deals', icon: Handshake },
+                        { id: 'commission', label: 'Comm', icon: Coins },
                         { id: 'subscriptions', label: 'Subs', icon: CalendarClock },
                         { id: 'analytics', label: 'Analytics', icon: BarChart3 },
                         { id: 'audit', label: 'Audit', icon: ClipboardList },
@@ -838,6 +879,13 @@ export const EmployeeDashboard: React.FC = () => {
                             }`}
                     >
                         My Deals
+                    </button>
+                    <button
+                        onClick={() => setActiveSection('commission')}
+                        className={`px-4 lg:px-8 py-2.5 lg:py-3 rounded-lg lg:rounded-xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${activeSection === 'commission' ? 'bg-ink text-white shadow-lg' : 'text-zinc-400 hover:text-black'
+                            }`}
+                    >
+                        Commission
                     </button>
                     <button
                         onClick={() => setActiveSection('subscriptions')}
@@ -2443,6 +2491,84 @@ export const EmployeeDashboard: React.FC = () => {
                                         </button>
                                     </div>
                                 )}
+                            </div>
+                        </motion.div>
+                    ) : activeSection === 'commission' ? (
+                        <motion.div key="commission" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
+                            {/* COMMISSION HISTORY SECTION */}
+                            <div className="space-y-6">
+                                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                                    <div>
+                                        <p className="text-[8px] font-black text-zinc-400 uppercase tracking-[0.3em] mb-1.5">Earnings</p>
+                                        <h2 className="text-2xl font-black tracking-tighter text-ink uppercase">Commission History</h2>
+                                        <p className="text-zinc-400 text-[9px] font-bold uppercase tracking-[0.2em] mt-1">Your closed clients & earned commission</p>
+                                    </div>
+                                    <button
+                                        onClick={copyCommissionHistory}
+                                        disabled={commissionHistory.length === 0}
+                                        className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-ink text-white rounded-2xl font-black uppercase tracking-widest text-[10px] hover:shadow-2xl hover:shadow-black/20 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                                    >
+                                        {copiedCommission ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                                        {copiedCommission ? 'Copied!' : 'Copy Text'}
+                                    </button>
+                                </div>
+
+                                {/* Summary */}
+                                <div className="grid grid-cols-2 gap-3 lg:gap-4">
+                                    <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 border border-emerald-200 rounded-2xl p-5">
+                                        <p className="text-[8px] font-bold text-emerald-600 uppercase tracking-widest">Total Commission</p>
+                                        <p className="text-3xl font-black text-emerald-900 mt-2 tabular-nums">₱{totalCommissionEarned.toLocaleString()}</p>
+                                        <p className="text-xs text-emerald-700 font-semibold mt-2">earned from fully paid deals</p>
+                                    </div>
+                                    <div className="bg-white border border-zinc-100 rounded-2xl p-5 shadow-sm">
+                                        <p className="text-[8px] font-bold text-zinc-400 uppercase tracking-widest">Clients Closed</p>
+                                        <p className="text-3xl font-black text-ink mt-2 tabular-nums">{commissionHistory.length}</p>
+                                        <p className="text-xs text-zinc-400 font-semibold mt-2">fully paid deals</p>
+                                    </div>
+                                </div>
+
+                                {/* List */}
+                                <div className="bg-white border border-zinc-100 rounded-2xl shadow-sm overflow-hidden">
+                                    <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-zinc-100 bg-emerald-50/70">
+                                        <div className="flex items-center gap-2">
+                                            <Coins className="w-4 h-4 text-emerald-600 shrink-0" />
+                                            <div>
+                                                <p className="text-[10px] font-black uppercase tracking-widest text-emerald-800">Closed Clients</p>
+                                                <p className="text-[8px] font-bold uppercase tracking-widest text-emerald-600/80">Date · Client · Commission</p>
+                                            </div>
+                                        </div>
+                                        <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black tabular-nums shrink-0">
+                                            {commissionHistory.length}
+                                        </span>
+                                    </div>
+                                    {commissionHistory.length === 0 ? (
+                                        <p className="py-12 text-center text-[9px] font-black uppercase tracking-widest text-zinc-300">No commission yet — deals appear here once fully paid</p>
+                                    ) : (
+                                        <ul className="divide-y divide-zinc-50 max-h-[32rem] overflow-y-auto">
+                                            {commissionHistory.map(l => (
+                                                <li key={l.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                                                    <div className="min-w-0">
+                                                        <p className="text-xs font-black text-ink truncate">{l.client_name}</p>
+                                                        <p className="text-[8px] font-bold uppercase tracking-widest text-zinc-400 tabular-nums">{fmtDate(commissionRowDate(l))}</p>
+                                                    </div>
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                        <div className="text-right">
+                                                            <p className="text-xs font-black text-emerald-600 tabular-nums">₱{getCommission(l).toLocaleString()}</p>
+                                                            <p className="text-[8px] font-bold text-zinc-400 tabular-nums">Deal ₱{(Number(l.deal_value) || 0).toLocaleString()}</p>
+                                                        </div>
+                                                        <button
+                                                            onClick={() => copyCommissionRow(l)}
+                                                            title="Copy"
+                                                            className="p-2 rounded-xl text-zinc-400 hover:bg-zinc-100 hover:text-black transition-all active:scale-95 shrink-0"
+                                                        >
+                                                            {copiedRowId === l.id ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                                                        </button>
+                                                    </div>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
                             </div>
                         </motion.div>
                     ) : null}
