@@ -206,7 +206,7 @@ function buildQuotationHTML(data: QuotationData, logoUrl: string): string {
   .page {
     width: 210mm;
     height: 297mm;
-    padding: 15mm 16mm 13mm;
+    padding: 13mm 15mm 11mm;
     display: flex;
     flex-direction: column;
     position: relative;
@@ -405,34 +405,30 @@ function buildQuotationHTML(data: QuotationData, logoUrl: string): string {
     color: #000000;
   }
 
-  .terms-block {
-    margin-top: 7mm;
-  }
-
   .terms-p {
-    font-size: 8.4pt;
+    font-size: 8pt;
     color: #000000;
-    line-height: 1.45;
-    margin-bottom: 2.4mm;
-  }
-
-  .terms-subhead {
-    font-size: 8.6pt;
-    font-weight: 500;
-    color: #000000;
-    margin-top: 3mm;
+    line-height: 1.34;
     margin-bottom: 1mm;
   }
 
-  .terms-list {
-    margin: 0.8mm 0 2.2mm 5mm;
-    font-size: 8.4pt;
+  .terms-subhead {
+    font-size: 8.2pt;
+    font-weight: 500;
     color: #000000;
-    line-height: 1.42;
+    margin-top: 1mm;
+    margin-bottom: 0.6mm;
+  }
+
+  .terms-list {
+    margin: 0.6mm 0 1.2mm 5mm;
+    font-size: 8pt;
+    color: #000000;
+    line-height: 1.32;
   }
 
   .terms-list li {
-    margin-bottom: 0.6mm;
+    margin-bottom: 0.3mm;
   }
 
   /* â”€â”€ Page 3 Agreement â”€â”€ */
@@ -619,22 +615,19 @@ function buildQuotationHTML(data: QuotationData, logoUrl: string): string {
     <div class="notes-text">${nl2br(data.notes.trim() || 'Looking forward for your business.')}</div>
   </div>
 
-  <div class="terms-block">
-    <div class="section-heading">Terms &amp; Conditions</div>
-    <p class="terms-p">SmartMenu Terms and Conditions and Subscription Agreement</p>
-    <p class="terms-p">Part 1: Terms and Conditions</p>
-    <p class="terms-p">
-      By availing of SmartMenu, the Client agrees to these Terms and Conditions. In this document, "we", "us" and "the Provider" mean
-      WebNegosyo, and "you" and "the Client" mean the business subscribing to SmartMenu. These Terms work together with your Quotation
-    </p>
-  </div>
-
   <div class="page-footer">1</div>
 </div>
 
 <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• PAGE 2 â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
 <div class="page">
-  <p class="terms-p">and the Subscription Agreement that follows.</p>
+  <div class="section-heading">Terms &amp; Conditions</div>
+  <p class="terms-p">SmartMenu Terms and Conditions and Subscription Agreement</p>
+  <p class="terms-p">Part 1: Terms and Conditions</p>
+  <p class="terms-p">
+    By availing of SmartMenu, the Client agrees to these Terms and Conditions. In this document, "we", "us" and "the Provider" mean
+    WebNegosyo, and "you" and "the Client" mean the business subscribing to SmartMenu. These Terms work together with your Quotation
+    and the Subscription Agreement that follows.
+  </p>
 
   <div class="terms-subhead">1. The Service</div>
   <p class="terms-p" style="margin-bottom:0.8mm;">SmartMenu is a QR code digital menu platform. Your subscription includes:</p>
@@ -718,7 +711,12 @@ function buildQuotationHTML(data: QuotationData, logoUrl: string): string {
     agreed by both parties. If any part is found unenforceable, the rest remains in effect.
   </p>
 
-  <div class="terms-subhead" style="margin-top:4mm;">Part 2: SmartMenu Subscription Agreement</div>
+  <div class="page-footer with-rule">2</div>
+</div>
+
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• PAGE 3 â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<div class="page">
+  <div class="section-heading">Part 2: SmartMenu Subscription Agreement</div>
   <p class="terms-p">
     This Agreement is made on ${esc(quoteDateLabel)} between WebNegosyo (the "Provider") and the Client named in this QUOTATION. By
     signing, both parties agree to the Terms and Conditions in Part 1 and to the subscription details in this Agreement.
@@ -728,11 +726,6 @@ function buildQuotationHTML(data: QuotationData, logoUrl: string): string {
     Party Name / Address / Contact
   </p>
 
-  <div class="page-footer with-rule">2</div>
-</div>
-
-<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• PAGE 3 â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
-<div class="page">
   <div class="agreement-meta">
     <div class="row"><span class="lbl">Provider:</span><span>${PROVIDER.agreementHeader}</span></div>
     <div class="row"><span class="lbl">Client:</span><span>${clientClean}</span></div>
