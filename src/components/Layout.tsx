@@ -3,7 +3,6 @@ import {
     Users,
     Target,
     Banknote,
-    RotateCcw,
     TrendingUp,
     Eye,
     ClipboardList,
@@ -21,6 +20,7 @@ import {
     CalendarClock,
     ChevronLeft,
     Shield,
+    CreditCard,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { clsx, type ClassValue } from 'clsx';
@@ -90,6 +90,7 @@ const navItems = [
     { icon: Award, label: 'Certificate', short: 'Cert' },
     { icon: FileSpreadsheet, label: 'Quotation', short: 'Quote' },
     { icon: CalendarClock, label: 'Monthly Subscription', short: 'Subs' },
+    { icon: CreditCard, label: 'Pay Subscription', short: 'Pay' },
 ];
 
 const primaryLabels = ['Master List', 'Receipts', 'Daily Audit'];
@@ -113,11 +114,6 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
         document.addEventListener('mousedown', handler);
         return () => document.removeEventListener('mousedown', handler);
     }, [userMenuOpen]);
-    const [showReset, setShowReset] = React.useState(false);
-    const [resetConfirm, setResetConfirm] = React.useState('');
-    const [isResetting, setIsResetting] = React.useState(false);
-    const [resetMessage, setResetMessage] = React.useState<string | null>(null);
-    const [resetKey, setResetKey] = React.useState(0);
     const mainRef = React.useRef<HTMLElement>(null);
 
     // ── Notification permission + SW message ───────────────────────────────
@@ -238,32 +234,6 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
     }, [moreOpen]);
 
     const moreActive = moreItems.some((n) => n.label === activeTab);
-
-    const openReset = () => {
-        setMoreOpen(false);
-        setResetConfirm('');
-        setResetMessage(null);
-        setShowReset(true);
-    };
-
-    const handleResetLeads = async () => {
-        if (resetConfirm !== 'RESET') return;
-        setIsResetting(true);
-        setResetMessage(null);
-        try {
-            const { error } = await supabase
-                .from('leads')
-                .delete()
-                .neq('id', '00000000-0000-0000-0000-000000000000');
-            if (error) throw error;
-            setShowReset(false);
-            setResetKey((k) => k + 1);
-        } catch (err: any) {
-            setResetMessage(err?.message || 'Reset failed. Make sure you are signed in as the owner.');
-        } finally {
-            setIsResetting(false);
-        }
-    };
 
     const profileBadge = profile && (
         <>
@@ -538,17 +508,6 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                             <span>Nav</span>
                         </button>
 
-                        {/* Reset button — owner desktop only */}
-                        {isOwner && (
-                            <button
-                                onClick={openReset}
-                                className="hidden lg:flex items-center gap-2 px-4 py-2 bg-white text-red-500 border border-red-200 rounded-xl hover:bg-red-50 transition-all font-bold text-xs active:scale-95"
-                            >
-                                <RotateCcw className="w-3.5 h-3.5" />
-                                Reset
-                            </button>
-                        )}
-
                         {/* Logout — desktop header */}
                         <button
                             onClick={signOut}
@@ -561,73 +520,10 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                     </div>
                 </header>
 
-                <div key={resetKey} className="p-4 sm:p-6 lg:p-8 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-8">
+                <div className="p-4 sm:p-6 lg:p-8 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-8">
                     {children}
                 </div>
             </main>
-
-            {/* Reset data confirmation */}
-            {showReset && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => !isResetting && setShowReset(false)} />
-                    <div className="relative w-full max-w-md bg-white rounded-[2.5rem] p-8 shadow-2xl space-y-5">
-                        <div className="flex flex-col items-center text-center space-y-3">
-                            <div className="w-16 h-16 rounded-2xl bg-red-100 flex items-center justify-center">
-                                <RotateCcw className="w-8 h-8 text-red-600" />
-                            </div>
-                            <div>
-                                <p className="text-xs font-black uppercase tracking-widest text-red-500 mb-1">Irreversible Action</p>
-                                <h2 className="text-2xl font-black tracking-tighter text-black uppercase">Are you sure?</h2>
-                            </div>
-                        </div>
-
-                        <div className="p-4 bg-red-50 border border-red-200 rounded-2xl space-y-1.5">
-                            <p className="text-xs font-black uppercase tracking-wider text-red-700">This will permanently delete:</p>
-                            <ul className="space-y-1">
-                                {['All leads & deals', 'All payments & commissions', 'All sales history'].map(item => (
-                                    <li key={item} className="flex items-center gap-2 text-xs font-medium text-red-600">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
-                                        {item}
-                                    </li>
-                                ))}
-                            </ul>
-                            <p className="text-[10px] font-bold text-red-400 pt-1">Team members, settings and client storage are kept.</p>
-                        </div>
-
-                        <div className="space-y-2">
-                            <p className="text-xs font-bold text-zinc-500 text-center">Type <span className="font-black text-black">RESET</span> to confirm</p>
-                            <input
-                                type="text"
-                                value={resetConfirm}
-                                onChange={(e) => setResetConfirm(e.target.value)}
-                                placeholder="Type RESET here..."
-                                className="w-full h-14 px-6 bg-zinc-50 border border-zinc-200 rounded-full focus:border-red-500 outline-none font-bold text-sm text-center tracking-widest"
-                            />
-                        </div>
-
-                        {resetMessage && (
-                            <p className="text-[11px] font-black uppercase tracking-widest text-red-600 text-center">{resetMessage}</p>
-                        )}
-
-                        <div className="flex gap-3">
-                            <button
-                                disabled={isResetting}
-                                onClick={() => setShowReset(false)}
-                                className="flex-1 h-12 rounded-full border border-zinc-200 hover:bg-zinc-50 font-black uppercase tracking-widest text-[10px] text-zinc-500 transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                disabled={resetConfirm !== 'RESET' || isResetting}
-                                onClick={handleResetLeads}
-                                className="flex-1 h-12 rounded-full bg-red-600 hover:bg-red-700 text-white font-black uppercase tracking-widest text-[10px] disabled:opacity-40 active:scale-95 transition-all"
-                            >
-                                {isResetting ? 'Resetting...' : 'Yes, Reset All Data'}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
 
             {/* Mobile menu — full-page slide-in */}
             <AnimatePresence>
@@ -682,15 +578,6 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
 
                         {/* Footer actions */}
                         <div className="px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 border-t border-zinc-100 space-y-2">
-                            {isOwner && (
-                                <button
-                                    onClick={openReset}
-                                    className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl bg-red-50 text-red-600 hover:bg-red-100 transition-all active:scale-[0.98]"
-                                >
-                                    <RotateCcw className="w-5 h-5 shrink-0" />
-                                    <span className="text-sm font-black uppercase tracking-tight">Reset Data</span>
-                                </button>
-                            )}
                             <button
                                 onClick={signOut}
                                 className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl bg-zinc-50 text-red-500 hover:bg-red-50 transition-all active:scale-[0.98]"

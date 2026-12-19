@@ -24,6 +24,8 @@ import { PartnersList } from './pages/PartnersList';
 import { CertificateGenerator } from './pages/CertificateGenerator';
 import { QuotationGenerator } from './pages/QuotationGenerator';
 import { MonthlySubscriptions } from './pages/MonthlySubscriptions';
+import { SubscriptionPayment } from './pages/SubscriptionPayment';
+import { SubscriptionPayments } from './pages/SubscriptionPayments';
 import { OfflineBanner } from './components/OfflineBanner';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -77,6 +79,8 @@ function AppContent() {
         return <QuotationGenerator />;
       case 'Monthly Subscription':
         return <MonthlySubscriptions />;
+      case 'Pay Subscription':
+        return <SubscriptionPayments />;
       default:
         return (
           <div className="flex flex-col items-center justify-center min-h-[50vh] text-muted-foreground text-center">
@@ -545,16 +549,33 @@ const isPartnerAdminPath = (): boolean => {
   );
 };
 
+const isSubscriptionPath = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname.toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  const search = window.location.search.toLowerCase();
+  return (
+    path === '/subscription' ||
+    path === '/subscription/' ||
+    path.startsWith('/subscription/') ||
+    hash === '#/subscription' ||
+    hash === '#subscription' ||
+    search.includes('portal=subscription')
+  );
+};
+
 function App() {
   const [isHiring, setIsHiring] = React.useState(() => isHiringPath());
   const [isPartner, setIsPartner] = React.useState(() => isPartnerPath());
   const [isPartnerAdmin, setIsPartnerAdmin] = React.useState(() => isPartnerAdminPath());
+  const [isSubscription, setIsSubscription] = React.useState(() => isSubscriptionPath());
 
   React.useEffect(() => {
     const handleLocationChange = () => {
       setIsHiring(isHiringPath());
       setIsPartner(isPartnerPath());
       setIsPartnerAdmin(isPartnerAdminPath());
+      setIsSubscription(isSubscriptionPath());
     };
     window.addEventListener('popstate', handleLocationChange);
     window.addEventListener('hashchange', handleLocationChange);
@@ -563,6 +584,10 @@ function App() {
       window.removeEventListener('hashchange', handleLocationChange);
     };
   }, []);
+
+  if (isSubscription) {
+    return <SubscriptionPayment />;
+  }
 
 if (isPartnerAdmin) {
     return <PartnerAdmin />;

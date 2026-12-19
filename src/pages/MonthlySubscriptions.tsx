@@ -28,6 +28,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { getEmailHref, getTelHref } from '../lib/contactLinks';
+import { buildSubscriptionPaymentLink } from '../lib/subscriptionPayments';
 
 export interface SmartMenuSubscription {
   id: string;
@@ -164,7 +165,12 @@ function buildInvoiceEmailContent(sub: SmartMenuSubscription) {
     `Due Date: ${formatReadableDate(sub.due_date)}`,
     '====================================',
     '',
-    'Upang magpatuloy ang inyong SmartMenu service nang walang abala, pakisuyo pong magbayad bago o sa mismong due date at i-send sa amin ang screenshot o reference number ng inyong payment.',
+    'Upang magpatuloy ang inyong SmartMenu service nang walang abala, pakisuyo pong magbayad bago o sa mismong due date.',
+    '',
+    'Click and settle your payment here:',
+    buildSubscriptionPaymentLink(sub),
+    '',
+    'Sa link na ito, maaari ninyong i-fill up ang inyong bayad at i-upload ang screenshot o proof of payment ninyo. Awtomatiko po itong makakarating sa amin para sa mabilis na pag-confirm.',
     '',
     'Maraming salamat po sa patuloy na pagtitiwala sa WebNegosyo / SmartMenu!',
     '',

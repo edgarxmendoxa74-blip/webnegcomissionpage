@@ -33,6 +33,8 @@ interface QuoteItem {
   description: string;
   qty: number;
   rate: number;
+  // Non-billable items (e.g. Customer Support, Requirements) hide the Qty/Rate inputs.
+  hideAmounts?: boolean;
 }
 
 interface QuotationData {
@@ -62,32 +64,115 @@ interface QuotationData {
   providerSignature?: string;
 }
 
-const DEFAULT_ITEMS: QuoteItem[] = [
+// Standard non-package line items added to every quotation.
+const EXTRA_ITEMS: QuoteItem[] = [
   {
-    id: 'item-1',
-    title: 'Smart Value Bundle',
-    description:
-      'One payment covers 6+1 month free\n\nBuilt for restaurants that want the best price and zero hassle. Pay 5,499 once and your Smart Menu is covered for a full 7 months.',
-    qty: 1,
-    rate: 5499,
-  },
-  {
-    id: 'item-2',
+    id: 'item-support',
     title: 'Customer Support',
     description:
       'Free customer support during tenure.\nCustomer Support is available from 9am-5pm Daily.',
     qty: 1,
     rate: 0,
+    hideAmounts: true,
   },
   {
-    id: 'item-3',
+    id: 'item-requirements',
     title: 'Requirements',
     description:
       '-Business Logo\n-Complete menulists\n-Downpayment\n\nDeliverables in 1-2 days\n(depending on the completeness of requirements)',
     qty: 1,
     rate: 0,
+    hideAmounts: true,
   },
 ];
+
+interface PackagePlan {
+  name: string;
+  summary: string;
+  includedFeatures: string;
+  monthlyFee: string;
+  setupFee: string;
+  branchMonthlySubscription?: string;
+  numberOfBranch?: string;
+  item: Omit<QuoteItem, 'id'>;
+}
+
+const PACKAGE_PLANS: PackagePlan[] = [
+  {
+    name: 'Smart Value Bundle',
+    summary: 'Pay 5,499 once — 6+1 months FREE (7 months covered)',
+    includedFeatures: 'online ordering menu website',
+    monthlyFee: 'N/A — prepaid (one-time payment covers 7 months)',
+    setupFee: '5499',
+    item: {
+      title: 'Smart Value Bundle',
+      description:
+        'One payment covers 6+1 month FREE.\n\nBuilt for restaurants that want the best price and zero hassle. Pay 5,499 once and your Smart Menu is covered for a full 7 months.',
+      qty: 1,
+      rate: 5499,
+    },
+  },
+  {
+    name: 'Smart Easy Plan',
+    summary: 'Pay 3,499 to start — then 999 per month',
+    includedFeatures: 'online ordering menu website',
+    monthlyFee: '999 per month',
+    setupFee: '3499',
+    item: {
+      title: 'Smart Easy Plan',
+      description:
+        'Start with a low upfront cost. Pay just 3,499 to begin, then 999 per month.\n\nBuilt for restaurants that want to get started right away without a big upfront investment. Pay 3,499 to set up, then 999 a month to keep Smart Menu running. No large lump sum, and easy to budget.',
+      qty: 1,
+      rate: 3499,
+    },
+  },
+  {
+    name: 'Trial Package',
+    summary: '499 setup + 999/month — 1,499 to start',
+    includedFeatures: 'online ordering menu website',
+    monthlyFee: '999 per month',
+    setupFee: '499',
+    item: {
+      title: 'Trial Package',
+      description:
+        "Try SmartMenu for only 999 per month, with a one-time setup fee of 499 — a total of 1,499 to start. Upgrade to a higher plan anytime if you loved it. Unsubscribe anytime if you feel it's not the right fit for you.\n\nStart small, experience all benefits, and upgrade when ready!",
+      qty: 1,
+      rate: 1499,
+    },
+  },
+];
+
+// Multi-Branch is an ADD-ON (not one of the 3 main packages) — offered when the
+// client has one or more branches.
+const MULTI_BRANCH_ITEM_ID = 'item-multi-branch';
+
+const MULTI_BRANCH_ADDON = {
+  name: 'Multi-Branch Plan (Add-on)',
+  summary: '999/branch setup (one-time) + 500/branch per month',
+  monthlyPerBranch: 'PHP 500 per branch',
+  setupPerBranch: 'PHP 999 per branch (one-time, covers 1 month)',
+  description:
+    'Built for restaurants and food businesses with one or more branches. Each branch gets its own SmartMenu, with a unique QR code and a dashboard for updating items, prices, and photos.\n\nSetup fee: PHP 999 per branch (one-time, covers 1 month)\nMonthly subscription: PHP 500 per branch',
+  rate: 999,
+};
+
+const buildMultiBranchItem = (branches: number): QuoteItem => ({
+  id: MULTI_BRANCH_ITEM_ID,
+  title: MULTI_BRANCH_ADDON.name,
+  description: MULTI_BRANCH_ADDON.description,
+  qty: Math.max(1, branches || 1),
+  rate: MULTI_BRANCH_ADDON.rate,
+});
+
+const buildPlanItems = (index: number): QuoteItem[] => {
+  const plan = PACKAGE_PLANS[index] ?? PACKAGE_PLANS[0];
+  return [
+    { id: 'item-package', ...plan.item },
+    ...EXTRA_ITEMS.map((i) => ({ ...i })),
+  ];
+};
+
+const DEFAULT_ITEMS: QuoteItem[] = buildPlanItems(0);
 
 const QUOTE_SEQ_STORAGE_KEY = 'smartmenu_quote_seq';
 
@@ -799,7 +884,7 @@ function buildQuotationHTML(data: QuotationData, logoUrl: string): string {
   <div class="agr-clauses">
     <p style="margin-bottom:2mm;">Agreement</p>
     <p>1. &nbsp;&nbsp;&nbsp; The Provider will give the Client access to SmartMenu for the business and package stated above.</p>
-    <p>2. &nbsp;&nbsp;&nbsp; The subscription runs for twelve months from the start date and renews automatically each month until cancelled under the Terms and Conditions.</p>
+    <p>2. &nbsp;&nbsp;&nbsp; The initial subscription covers the exact period of months stated on the Quotation, beginning on the specified start date. Following this initial period, the subscription shall automatically renew monthly until canceled in strict compliance with the Terms and Conditions.</p>
     <p>3. &nbsp;&nbsp;&nbsp; The Client will pay the fees stated above on time and follow the Terms and Conditions.</p>
     <p>4. &nbsp;&nbsp;&nbsp; This Agreement, the Terms and Conditions, and the Quotation form the full agreement between the parties.</p>
   </div>
@@ -864,12 +949,14 @@ export function QuotationGenerator() {
 
   const [items, setItems] = useState<QuoteItem[]>(() => DEFAULT_ITEMS.map((i) => ({ ...i })));
   const [totalOverride, setTotalOverride] = useState<string | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState(0);
+  const [multiBranchAddon, setMultiBranchAddon] = useState(false);
 
-  const [packageName, setPackageName] = useState('Smart Value Bundle');
-  const [includedFeatures, setIncludedFeatures] = useState('online ordering menu website');
+  const [packageName, setPackageName] = useState(PACKAGE_PLANS[0].name);
+  const [includedFeatures, setIncludedFeatures] = useState(PACKAGE_PLANS[0].includedFeatures);
   const [startDate, setStartDate] = useState(today);
-  const [monthlyFee, setMonthlyFee] = useState('999 per month');
-  const [setupFee, setSetupFee] = useState('5499');
+  const [monthlyFee, setMonthlyFee] = useState(PACKAGE_PLANS[0].monthlyFee);
+  const [setupFee, setSetupFee] = useState(PACKAGE_PLANS[0].setupFee);
   const [branchMonthlySubscription, setBranchMonthlySubscription] = useState('');
   const [numberOfBranch, setNumberOfBranch] = useState('');
   const [addedStaffAccount, setAddedStaffAccount] = useState('');
@@ -920,6 +1007,48 @@ export function QuotationGenerator() {
 
   const handleUpdateItem = (id: string, patch: Partial<QuoteItem>) => {
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+    touch();
+  };
+
+  const handleSelectPlan = (index: number) => {
+    const plan = PACKAGE_PLANS[index];
+    if (!plan) return;
+    setSelectedPlan(index);
+    setPackageName(plan.name);
+    setIncludedFeatures(plan.includedFeatures);
+    setMonthlyFee(plan.monthlyFee);
+    setSetupFee(plan.setupFee);
+    const nextItems = buildPlanItems(index);
+    if (multiBranchAddon) nextItems.push(buildMultiBranchItem(Number(numberOfBranch) || 1));
+    setItems(nextItems);
+    touch();
+  };
+
+  const handleToggleMultiBranch = () => {
+    if (multiBranchAddon) {
+      setMultiBranchAddon(false);
+      setBranchMonthlySubscription('');
+      setNumberOfBranch('');
+      setItems((prev) => prev.filter((it) => it.id !== MULTI_BRANCH_ITEM_ID));
+    } else {
+      const count = Math.max(1, Number(numberOfBranch) || 1);
+      setMultiBranchAddon(true);
+      setNumberOfBranch(String(count));
+      setBranchMonthlySubscription(MULTI_BRANCH_ADDON.monthlyPerBranch);
+      setItems((prev) => [
+        ...prev.filter((it) => it.id !== MULTI_BRANCH_ITEM_ID),
+        buildMultiBranchItem(count),
+      ]);
+    }
+    touch();
+  };
+
+  const handleBranchCountChange = (value: string) => {
+    setNumberOfBranch(value);
+    const count = Math.max(1, Number(value) || 1);
+    setItems((prev) =>
+      prev.map((it) => (it.id === MULTI_BRANCH_ITEM_ID ? { ...it, qty: count } : it)),
+    );
     touch();
   };
 
@@ -992,13 +1121,15 @@ export function QuotationGenerator() {
     setNotes('Looking forward for your business.');
     setItems(DEFAULT_ITEMS.map((i) => ({ ...i })));
     setTotalOverride(null);
-    setPackageName('Smart Value Bundle');
-    setIncludedFeatures('online ordering menu website');
+    setSelectedPlan(0);
+    setPackageName(PACKAGE_PLANS[0].name);
+    setIncludedFeatures(PACKAGE_PLANS[0].includedFeatures);
     setStartDate(d);
-    setMonthlyFee('999 per month');
-    setSetupFee('5499');
+    setMonthlyFee(PACKAGE_PLANS[0].monthlyFee);
+    setSetupFee(PACKAGE_PLANS[0].setupFee);
     setBranchMonthlySubscription('');
     setNumberOfBranch('');
+    setMultiBranchAddon(false);
     setAddedStaffAccount('');
     setStaffAccountPrice('');
     setPaymentDueDate('On or before the 25th of each month, in advance');
@@ -1030,7 +1161,108 @@ export function QuotationGenerator() {
 
       {/* Form */}
       <div className="bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 p-5 sm:p-6 shadow-sm space-y-5">
-        {/* â”€â”€ Quote & Client â”€â”€ */}
+        {/* Package Plan */}
+        <section className="space-y-4">
+          <div className={sectionTitleCls}>
+            <Package className="w-3.5 h-3.5" />
+            Package Plan
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-3">
+            {PACKAGE_PLANS.map((plan, index) => {
+              const active = selectedPlan === index;
+              return (
+                <button
+                  key={plan.name}
+                  type="button"
+                  onClick={() => handleSelectPlan(index)}
+                  className={`text-left p-4 rounded-xl border transition-all cursor-pointer ${
+                    active
+                      ? 'border-[#E8191A] bg-red-50 dark:bg-red-900/20 ring-1 ring-[#E8191A]/30'
+                      : 'border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`text-sm font-black ${active ? 'text-[#E8191A]' : 'text-zinc-800 dark:text-zinc-100'}`}>
+                      {plan.name}
+                    </span>
+                    {active && (
+                      <span className="text-[9px] font-black uppercase tracking-widest text-[#E8191A]">Selected</span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 leading-snug">{plan.summary}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="text-[11px] text-zinc-400">
+            Pipiliin nito ang plan at awtomatikong pupunuin ang Package, Included Features, Monthly/Setup Fee, at Line Items. Pwede pa ring i-edit sa ibaba.
+          </p>
+        </section>
+
+        {/* Add-ons */}
+        <section className="space-y-4">
+          <div className={sectionTitleCls}>
+            <Plus className="w-3.5 h-3.5" />
+            Add-ons (Opsyonal)
+          </div>
+
+          <button
+            type="button"
+            onClick={handleToggleMultiBranch}
+            className={`w-full text-left p-4 rounded-xl border transition-all cursor-pointer ${
+              multiBranchAddon
+                ? 'border-[#E8191A] bg-red-50 dark:bg-red-900/20 ring-1 ring-[#E8191A]/30'
+                : 'border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <span className={`text-sm font-black ${multiBranchAddon ? 'text-[#E8191A]' : 'text-zinc-800 dark:text-zinc-100'}`}>
+                Multi-Branch Plan
+              </span>
+              <span className={`text-[9px] font-black uppercase tracking-widest ${multiBranchAddon ? 'text-[#E8191A]' : 'text-zinc-400'}`}>
+                {multiBranchAddon ? 'Added' : 'Add'}
+              </span>
+            </div>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 leading-snug">
+              Idagdag kung may isa o higit pang branch ang kliyente. {MULTI_BRANCH_ADDON.summary}
+            </p>
+          </button>
+
+          {multiBranchAddon && (
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className={labelCls}>Number of Branch</label>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={numberOfBranch}
+                  onChange={(e) => handleBranchCountChange(e.target.value)}
+                  className={inputCls}
+                />
+                <p className="text-[11px] text-zinc-400 mt-1.5">
+                  Setup fee: PHP 999/branch (one-time) · Monthly: PHP 500/branch.
+                </p>
+              </div>
+              <div>
+                <label className={labelCls}>Branch Monthly Subscription</label>
+                <input
+                  type="text"
+                  value={branchMonthlySubscription}
+                  onChange={(e) => { setBranchMonthlySubscription(e.target.value); touch(); }}
+                  placeholder="e.g. PHP 500 / branch"
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          )}
+        </section>
+
+        <div className="h-px bg-zinc-100 dark:bg-zinc-700" />
+
+        {/* Quote & Client */}
         <section className="space-y-4">
           <div className={sectionTitleCls}>
             <User className="w-3.5 h-3.5" />
@@ -1169,7 +1401,7 @@ export function QuotationGenerator() {
                 </div>
 
                 <div className="grid sm:grid-cols-4 gap-3">
-                  <div className="sm:col-span-2">
+                  <div className={item.hideAmounts ? 'sm:col-span-4' : 'sm:col-span-2'}>
                     <label className={labelCls}>Item Title</label>
                     <input
                       type="text"
@@ -1179,28 +1411,32 @@ export function QuotationGenerator() {
                       className={inputCls}
                     />
                   </div>
-                  <div>
-                    <label className={labelCls}>Qty</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={item.qty}
-                      onChange={(e) => handleUpdateItem(item.id, { qty: Number(e.target.value) || 0 })}
-                      className={inputCls}
-                    />
-                  </div>
-                  <div>
-                    <label className={labelCls}>Rate (PHP)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={item.rate}
-                      onChange={(e) => handleUpdateItem(item.id, { rate: Number(e.target.value) || 0 })}
-                      className={inputCls}
-                    />
-                  </div>
+                  {!item.hideAmounts && (
+                    <>
+                      <div>
+                        <label className={labelCls}>Qty</label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={item.qty}
+                          onChange={(e) => handleUpdateItem(item.id, { qty: Number(e.target.value) || 0 })}
+                          className={inputCls}
+                        />
+                      </div>
+                      <div>
+                        <label className={labelCls}>Rate (PHP)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={item.rate}
+                          onChange={(e) => handleUpdateItem(item.id, { rate: Number(e.target.value) || 0 })}
+                          className={inputCls}
+                        />
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 <div>
@@ -1346,27 +1582,7 @@ export function QuotationGenerator() {
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-4 gap-4">
-            <div>
-              <label className={labelCls}>Branch Monthly Subscription</label>
-              <input
-                type="text"
-                value={branchMonthlySubscription}
-                onChange={(e) => { setBranchMonthlySubscription(e.target.value); touch(); }}
-                placeholder="e.g. PHP 999 / branch"
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label className={labelCls}>Number of Branch</label>
-              <input
-                type="text"
-                value={numberOfBranch}
-                onChange={(e) => { setNumberOfBranch(e.target.value); touch(); }}
-                placeholder="e.g. 2"
-                className={inputCls}
-              />
-            </div>
+          <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label className={labelCls}>Added Staff Account</label>
               <input
