@@ -75,18 +75,29 @@ export const buildSubscriptionPaymentLink = (sub: {
   email?: string | null;
   package_name?: string | null;
   monthly_price?: number | null;
+  number_of_branch?: number | null;
+  total_branch_monthly_price?: number | null;
   total_price_subscription?: number | null;
   due_date: string;
 }): string => {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const url = `${origin}${import.meta.env.BASE_URL}subscription`;
+  const monthly = Number(sub.monthly_price) || 0;
+  const branchMonthly = Number(sub.total_branch_monthly_price) || 0;
+  const total =
+    Number(sub.total_price_subscription) > 0
+      ? Number(sub.total_price_subscription)
+      : monthly + branchMonthly;
   const params = new URLSearchParams({
     sub: sub.id,
     name: sub.client_name || '',
     biz: sub.business_name || '',
     email: sub.email || '',
     pkg: sub.package_name || '',
-    amt: String(sub.monthly_price ?? sub.total_price_subscription ?? ''),
+    amt: String(total),
+    monthly: String(monthly),
+    branches: String(Number(sub.number_of_branch) || 0),
+    branchMonthly: String(branchMonthly),
     due: sub.due_date || '',
   });
   return `${url}?${params.toString()}`;

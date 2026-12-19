@@ -31,6 +31,9 @@ export const SubscriptionPayment: React.FC = () => {
   const packageName = params.get('pkg') || '';
   const amount = params.get('amt') || '';
   const amountValue = Number(String(amount).replace(/[^\d.]/g, '')) || 0;
+  const monthlyValue = Number(String(params.get('monthly') || '').replace(/[^\d.]/g, '')) || 0;
+  const branchCount = Number(String(params.get('branches') || '').replace(/[^\d]/g, '')) || 0;
+  const branchMonthlyValue = Number(String(params.get('branchMonthly') || '').replace(/[^\d.]/g, '')) || 0;
   const [paymentMethod, setPaymentMethod] = React.useState(PAYMENT_METHODS[0]);
   const [referenceNumber, setReferenceNumber] = React.useState('');
   const [paymentDate, setPaymentDate] = React.useState(() => toISODate(new Date()));
@@ -146,16 +149,41 @@ export const SubscriptionPayment: React.FC = () => {
               Punan ang form at i-upload ang screenshot ng inyong bayad para ma-verify agad ng aming team.
             </p>
 
-            {(businessName || dueDate) && (
-              <div className="mt-5 rounded-xl bg-zinc-50 border border-zinc-100 p-4 text-sm">
-                {businessName && (
-                  <p className="font-bold">{businessName}</p>
-                )}
-                {dueDate && (
-                  <p className="text-zinc-500 text-xs mt-0.5">
-                    Due date: {dueDate}
-                  </p>
-                )}
+            {(businessName || dueDate || amountValue > 0) && (
+              <div className="mt-5 rounded-xl bg-zinc-50 border border-zinc-100 p-4 text-sm space-y-2">
+                <div>
+                  {businessName && <p className="font-bold">{businessName}</p>}
+                  {packageName && (
+                    <p className="text-zinc-500 text-xs mt-0.5">
+                      Package: <span className="font-bold text-zinc-700">{packageName}</span>
+                    </p>
+                  )}
+                  {dueDate && (
+                    <p className="text-zinc-500 text-xs mt-0.5">Due date: {dueDate}</p>
+                  )}
+                </div>
+                <div className="pt-2 mt-1 border-t border-zinc-200 space-y-1.5">
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <span className="text-zinc-500 font-semibold">Monthly Subscription Fee</span>
+                    <span className="font-black tabular-nums text-zinc-900">{pesoFmt(monthlyValue)}/mo</span>
+                  </div>
+                  {branchCount > 0 && (
+                    <>
+                      <div className="flex items-center justify-between gap-3 text-xs">
+                        <span className="text-zinc-500 font-semibold">No. of Branches</span>
+                        <span className="font-black tabular-nums text-zinc-900">{branchCount}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 text-xs">
+                        <span className="text-zinc-500 font-semibold">Total Branch Monthly</span>
+                        <span className="font-black tabular-nums text-zinc-900">{pesoFmt(branchMonthlyValue)}/mo</span>
+                      </div>
+                    </>
+                  )}
+                  <div className="flex items-center justify-between gap-3 text-xs pt-1.5 border-t border-zinc-200">
+                    <span className="text-zinc-500 font-semibold">Total Price Subscription</span>
+                    <span className="font-black tabular-nums text-[#E8191A]">{pesoFmt(amountValue)}/mo</span>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -178,7 +206,7 @@ export const SubscriptionPayment: React.FC = () => {
                     {pesoFmt(amountValue)}
                   </div>
                   <p className="text-[10px] text-zinc-400 font-semibold mt-1">
-                    Awtomatikong naka-set base sa inyong monthly subscription.
+                    Awtomatikong naka-set base sa inyong total subscription (monthly + branches).
                   </p>
                 </div>
                 <div>
