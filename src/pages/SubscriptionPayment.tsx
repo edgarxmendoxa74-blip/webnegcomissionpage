@@ -5,6 +5,7 @@ import { LogoMark } from '../components/Logo';
 import { compressImageFile } from '../lib/storageUtils';
 import { uploadImage } from '../lib/cloudinary';
 import {
+  BRANCH_MONTHLY_RATE,
   PAYMENT_METHODS,
   createSubscriptionPayment,
 } from '../lib/subscriptionPayments';
@@ -33,7 +34,7 @@ export const SubscriptionPayment: React.FC = () => {
   const amountValue = Number(String(amount).replace(/[^\d.]/g, '')) || 0;
   const monthlyValue = Number(String(params.get('monthly') || '').replace(/[^\d.]/g, '')) || 0;
   const branchCount = Number(String(params.get('branches') || '').replace(/[^\d]/g, '')) || 0;
-  const branchMonthlyValue = Number(String(params.get('branchMonthly') || '').replace(/[^\d.]/g, '')) || 0;
+  const branchMonthlyValue = branchCount * BRANCH_MONTHLY_RATE;
   const [paymentMethod, setPaymentMethod] = React.useState(PAYMENT_METHODS[0]);
   const [referenceNumber, setReferenceNumber] = React.useState('');
   const [paymentDate, setPaymentDate] = React.useState(() => toISODate(new Date()));
@@ -172,6 +173,10 @@ export const SubscriptionPayment: React.FC = () => {
                       <div className="flex items-center justify-between gap-3 text-xs">
                         <span className="text-zinc-500 font-semibold">No. of Branches</span>
                         <span className="font-black tabular-nums text-zinc-900">{branchCount}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 text-xs">
+                        <span className="text-zinc-500 font-semibold">Branch Monthly Fee ({pesoFmt(BRANCH_MONTHLY_RATE)} × {branchCount})</span>
+                        <span className="font-black tabular-nums text-zinc-900">{pesoFmt(BRANCH_MONTHLY_RATE)}/branch</span>
                       </div>
                       <div className="flex items-center justify-between gap-3 text-xs">
                         <span className="text-zinc-500 font-semibold">Total Branch Monthly</span>

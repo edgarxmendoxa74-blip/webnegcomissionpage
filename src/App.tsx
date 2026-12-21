@@ -77,7 +77,7 @@ function AppContent() {
         return <CertificateGenerator />;
       case 'Quotation':
         return <QuotationGenerator />;
-      case 'Monthly Subscription':
+      case 'Monthly':
         return <MonthlySubscriptions />;
       case 'Pay Subscription':
         return <SubscriptionPayments />;

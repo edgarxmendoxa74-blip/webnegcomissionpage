@@ -32,6 +32,7 @@ export interface SubscriptionPayment {
 }
 
 export const PAYMENT_METHODS = ['GCash', 'Maya', 'BDO', 'BPI', 'Bank Transfer', 'Cash'];
+export const BRANCH_MONTHLY_RATE = 500;
 
 export const SUBSCRIPTION_PAYMENTS_SETUP_SQL = `CREATE TABLE IF NOT EXISTS public.subscription_payments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -80,14 +81,11 @@ export const buildSubscriptionPaymentLink = (sub: {
   total_price_subscription?: number | null;
   due_date: string;
 }): string => {
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const url = `${origin}${import.meta.env.BASE_URL}subscription`;
+  const url = 'https://webnegosyohiring.devs.surf/subscription';
   const monthly = Number(sub.monthly_price) || 0;
-  const branchMonthly = Number(sub.total_branch_monthly_price) || 0;
-  const total =
-    Number(sub.total_price_subscription) > 0
-      ? Number(sub.total_price_subscription)
-      : monthly + branchMonthly;
+  const branches = Number(sub.number_of_branch) || 0;
+  const branchMonthly = branches * BRANCH_MONTHLY_RATE;
+  const total = monthly + branchMonthly;
   const params = new URLSearchParams({
     sub: sub.id,
     name: sub.client_name || '',
@@ -96,7 +94,7 @@ export const buildSubscriptionPaymentLink = (sub: {
     pkg: sub.package_name || '',
     amt: String(total),
     monthly: String(monthly),
-    branches: String(Number(sub.number_of_branch) || 0),
+    branches: String(branches),
     branchMonthly: String(branchMonthly),
     due: sub.due_date || '',
   });

@@ -21,6 +21,7 @@ import {
     ChevronLeft,
     Shield,
     CreditCard,
+    ExternalLink,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { clsx, type ClassValue } from 'clsx';
@@ -89,13 +90,18 @@ const navItems = [
     { icon: Briefcase, label: 'Partners', short: 'Partners' },
     { icon: Award, label: 'Certificate', short: 'Cert' },
     { icon: FileSpreadsheet, label: 'Quotation', short: 'Quote' },
-    { icon: CalendarClock, label: 'Monthly Subscription', short: 'Subs' },
+    { icon: CalendarClock, label: 'Monthly', short: 'Monthly' },
     { icon: CreditCard, label: 'Pay Subscription', short: 'Pay' },
 ];
 
 const primaryLabels = ['Master List', 'Receipts', 'Daily Audit'];
 const primaryItems = navItems.filter((n) => primaryLabels.includes(n.label));
 const moreItems = navItems.filter((n) => !primaryLabels.includes(n.label));
+const portalLinks = [
+    { label: 'Hiring', href: 'https://webnegosyohiring.devs.surf/hiring' },
+    { label: 'Partners', href: 'https://webnegosyohiring.devs.surf/partners' },
+    { label: 'Subscription', href: 'https://webnegosyohiring.devs.surf/subscription' },
+];
 
 export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) => {
     const { profile, isOwner, signOut } = useAuth();
@@ -263,7 +269,6 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                     </div>
                     <div>
                         <h2 className="font-extrabold text-sm tracking-tight text-ink">WebNegosyo</h2>
-                        <p className="text-[7px] text-zinc-400 font-bold uppercase tracking-[0.2em] mt-0.5">Management Suite</p>
                     </div>
                 </div>
 
@@ -277,6 +282,21 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                             onClick={() => setActiveTab(item.label)}
                         />
                     ))}
+                    <div className="pt-5 mt-5 border-t border-zinc-100">
+                        <p className="px-5 mb-2 text-[9px] font-black uppercase tracking-[0.2em] text-zinc-400">Portals</p>
+                        {portalLinks.map(({ label, href }) => (
+                            <a
+                                key={label}
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center justify-between gap-3 px-5 py-3 rounded-xl text-zinc-500 hover:bg-zinc-50 hover:text-black transition-colors"
+                            >
+                                <span className="font-semibold tracking-tight">{label}</span>
+                                <ExternalLink className="w-4 h-4" />
+                            </a>
+                        ))}
+                    </div>
                     {/* Logout at the bottom of nav */}
                     <NavItem
                         icon={LogOut}
@@ -574,6 +594,21 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                                     </button>
                                 );
                             })}
+                            <div className="pt-5 mt-5 border-t border-zinc-100">
+                                <p className="px-4 mb-2 text-[9px] font-black uppercase tracking-[0.2em] text-zinc-400">Portals</p>
+                                {portalLinks.map(({ label, href }) => (
+                                    <a
+                                        key={label}
+                                        href={href}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center justify-between w-full px-4 py-3.5 rounded-2xl text-left text-zinc-700 hover:bg-zinc-50 transition-colors"
+                                    >
+                                        <span className="text-sm font-black uppercase tracking-tight">{label}</span>
+                                        <ExternalLink className="w-4 h-4 shrink-0 text-zinc-400" />
+                                    </a>
+                                ))}
+                            </div>
                         </div>
 
                         {/* Footer actions */}
@@ -650,7 +685,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                                     <h3 className="text-xs font-black uppercase tracking-widest text-black">6. Amendments</h3>
                                     <p className="text-xs leading-relaxed text-zinc-600">WebNegosyo reserves the right to update these terms at any time. Continued use of this system constitutes acceptance of the latest version.</p>
                                 </section>
-                                <p className="text-[10px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">WebNegosyo Management Suite · All rights reserved</p>
+                                <p className="text-[10px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">WebNegosyo · All rights reserved</p>
                             </div>
                         </motion.div>
                     </div>

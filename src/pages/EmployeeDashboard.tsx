@@ -848,7 +848,7 @@ export const EmployeeDashboard: React.FC = () => {
                     {([
                         { id: 'deals', label: 'My Deals', icon: Handshake },
                         { id: 'commission', label: 'Comm', icon: Coins },
-                        { id: 'subscriptions', label: 'Subs', icon: CalendarClock },
+                        { id: 'subscriptions', label: 'Monthly', icon: CalendarClock },
                         { id: 'analytics', label: 'Analytics', icon: BarChart3 },
                         { id: 'audit', label: 'Audit', icon: ClipboardList },
                     ] as const).map(({ id, label, icon: Icon }) => {
@@ -892,7 +892,7 @@ export const EmployeeDashboard: React.FC = () => {
                         className={`px-4 lg:px-8 py-2.5 lg:py-3 rounded-lg lg:rounded-xl text-[9px] lg:text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${activeSection === 'subscriptions' ? 'bg-ink text-white shadow-lg' : 'text-zinc-400 hover:text-black'
                             }`}
                     >
-                        Monthly Subscription
+                        Monthly
                     </button>
                     <button
                         onClick={() => setActiveSection('analytics')}
