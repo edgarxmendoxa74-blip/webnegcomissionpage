@@ -7,11 +7,14 @@ const PUBLIC_LINKS = [
   { label: 'Subscription', href: 'https://webnegosyohiring.devs.surf/subscription', description: 'SmartMenu subscription payment page.' },
 ];
 
-const makeQrUrl = (url: string) =>
-  `https://api.qrserver.com/v1/create-qr-code/?size=360x360&format=png&ecc=H&margin=12&data=${encodeURIComponent(url)}`;
+const makeQrUrls = (url: string) => [
+  `https://quickchart.io/qr?size=360&ecLevel=H&margin=2&text=${encodeURIComponent(url)}`,
+  `https://api.qrserver.com/v1/create-qr-code/?size=360x360&format=png&ecc=H&margin=12&data=${encodeURIComponent(url)}`,
+];
 
 export const LinksPage: React.FC = () => {
   const [copied, setCopied] = React.useState<string | null>(null);
+  const [qrUnavailable, setQrUnavailable] = React.useState<Record<string, boolean>>({});
   const qrImages = React.useRef<Record<string, HTMLImageElement | null>>({});
   const logoRef = React.useRef<HTMLImageElement | null>(null);
 
@@ -25,8 +28,9 @@ export const LinksPage: React.FC = () => {
     }
   };
 
-  const downloadQr = async (label: string, qrUrl: string) => {
-    try {
+  const downloadQr = async (label: string, qrUrls: string[]) => {
+    for (const qrUrl of qrUrls) {
+      try {
       // Fetch into a blob first so drawing the remote QR image does not taint
       // the canvas and prevent PNG export.
       const response = await fetch(qrUrl, { mode: 'cors' });
@@ -79,18 +83,11 @@ export const LinksPage: React.FC = () => {
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
       URL.revokeObjectURL(qrObjectUrl);
+      return;
     } catch {
-      // If the QR provider blocks CORS, still download a PNG through its
-      // direct image endpoint instead of opening a new tab.
-      const anchor = document.createElement('a');
-      anchor.href = qrUrl;
-      anchor.download = `${label.toLowerCase()}-qr-code.png`;
-      anchor.target = '_blank';
-      anchor.rel = 'noopener noreferrer';
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
+      // Try the next QR image service when one is unavailable.
     }
+    window.alert('Hindi ma-load ang QR code. Pakisuri ang internet connection at subukan ulit.');
   };
 
   return (
@@ -103,7 +100,8 @@ export const LinksPage: React.FC = () => {
 
       <div className="grid gap-4 xl:grid-cols-3">
         {PUBLIC_LINKS.map(({ label, href, description }) => {
-          const qrUrl = makeQrUrl(href);
+          const qrUrls = makeQrUrls(href);
+          const qrUrl = qrUrls[0];
           const isCopied = copied === label;
           return (
             <article key={label} className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
@@ -125,12 +123,28 @@ export const LinksPage: React.FC = () => {
               </div>
               <div className="flex flex-col items-center gap-3 p-5">
                 <div className="relative h-44 w-44 overflow-hidden rounded-xl border border-zinc-100 bg-white p-2">
-                  <img ref={(element) => { qrImages.current[label] = element; }} src={qrUrl} alt={`${label} website QR code`} loading="lazy" crossOrigin="anonymous" className="h-full w-full" />
+                  {!qrUnavailable[label] ? (
+                    <img
+                      ref={(element) => { qrImages.current[label] = element; }}
+                      src={qrUrl}
+                      alt={`${label} website QR code`}
+                      loading="lazy"
+                      crossOrigin="anonymous"
+                      onError={(event) => {
+                        const image = event.currentTarget;
+                        if (image.src === qrUrls[0]) image.src = qrUrls[1];
+                        else setQrUnavailable((current) => ({ ...current, [label]: true }));
+                      }}
+                      className="h-full w-full"
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center px-3 text-center text-xs font-semibold text-zinc-500">QR unavailable. Check your internet connection and retry.</div>
+                  )}
                   <div className="pointer-events-none absolute left-1/2 top-1/2 flex h-[27%] w-[27%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm">
                     <img ref={logoRef} src="/smartmenu-logo.jpg" alt="SmartMenu logo" className="h-full w-full rounded-lg object-contain" />
                   </div>
                 </div>
-                <button type="button" onClick={() => void downloadQr(label, qrUrl)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200 px-4 py-2.5 text-xs font-bold text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-50">
+                <button type="button" onClick={() => void downloadQr(label, qrUrls)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200 px-4 py-2.5 text-xs font-bold text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-50">
                   <Download className="h-4 w-4" /> Download QR
                 </button>
               </div>

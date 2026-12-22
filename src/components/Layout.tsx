@@ -34,6 +34,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { LogoMark } from './Logo';
 import { GroupChat } from './GroupChat';
 import { ADMIN_AVATAR_URL } from '../assets/admin-avatar';
+import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -133,24 +135,47 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
     }, [activeTab]);
 
     // ── Notification permission + SW message ───────────────────────────────
-    const [notifPermission, setNotifPermission] = React.useState<NotificationPermission | null>(null);
+    const [notifPermission, setNotifPermission] = React.useState<string | null>(null);
 
-    // Request permission once when owner loads the app
+    // Read notification permission without prompting until the owner taps Allow.
     React.useEffect(() => {
         if (!isOwner) return;
-        if (!('Notification' in window)) return;
-
-        setNotifPermission(Notification.permission);
-
-        if (Notification.permission === 'default') {
-            Notification.requestPermission().then(perm => {
-                setNotifPermission(perm);
-            });
+        if (Capacitor.isNativePlatform()) {
+            void LocalNotifications.checkPermissions().then(({ display }) => setNotifPermission(display)).catch(() => setNotifPermission('denied'));
+            return;
         }
+        if (!('Notification' in window)) return;
+        setNotifPermission(Notification.permission);
     }, [isOwner]);
 
-    // Send message to SW to fire a native OS notification
+    const requestNotificationPermission = async () => {
+        try {
+            if (Capacitor.isNativePlatform()) {
+                const { display } = await LocalNotifications.requestPermissions();
+                setNotifPermission(display);
+            } else if ('Notification' in window) {
+                setNotifPermission(await Notification.requestPermission());
+            }
+        } catch {
+            setNotifPermission('denied');
+        }
+    };
+
+    // Send a native Android notification in the APK, or use the web service worker.
     const fireNativeNotification = React.useCallback((name: string) => {
+        if (Capacitor.isNativePlatform()) {
+            void LocalNotifications.schedule({
+                notifications: [{
+                    id: Math.floor(Math.random() * 2_000_000_000),
+                    title: 'New Applicant!',
+                    body: `${name} just applied via the hiring portal.`,
+                    schedule: { at: new Date(Date.now() + 500) },
+                    sound: 'default',
+                    extra: { tab: 'Applicants' },
+                }],
+            }).catch((error) => console.error('Could not show applicant notification:', error));
+            return;
+        }
         if (!('serviceWorker' in navigator)) return;
         navigator.serviceWorker.ready.then(reg => {
             reg.active?.postMessage({ type: 'NEW_APPLICANT', name });
@@ -459,13 +484,15 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                                                         </span>
                                                         <span className={cn("font-semibold leading-tight", notifPermission === 'denied' ? "text-red-700" : "text-amber-700")}>
                                                             {notifPermission === 'denied'
-                                                                ? 'Notifications blocked. Enable in browser settings.'
+                                                                ? Capacitor.isNativePlatform()
+                                                                    ? 'Notifications blocked. Enable them in Android app settings.'
+                                                                    : 'Notifications blocked. Enable in browser settings.'
                                                                 : 'Allow notifications to get alerts on your device.'}
                                                         </span>
                                                     </div>
                                                     {notifPermission !== 'denied' && (
                                                         <button
-                                                            onClick={() => { Notification.requestPermission().then(p => setNotifPermission(p)); }}
+                                                            onClick={() => void requestNotificationPermission()}
                                                             className="shrink-0 px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[10px] font-black transition-colors cursor-pointer"
                                                         >
                                                             Allow
