@@ -306,10 +306,16 @@ export const ReceiptsPage: React.FC = () => {
                                             />
                                         )}
                                         <div>
-                                            <h3 className="text-base font-black tracking-tight italic leading-none">WEBNEGOSYO</h3>
-                                            <p className="text-[8px] text-zinc-400 font-bold uppercase tracking-[0.25em] mt-1.5">Commission Payout</p>
+                                            <h3 className="text-sm font-black tracking-tight leading-none">SmartMenu</h3>
+                                            <p className="text-[8px] text-zinc-500 font-bold mt-1">by WebNegosyo</p>
+                                            <p className="text-[7px] text-zinc-400 font-bold uppercase tracking-[0.2em] mt-1">Commission Payout</p>
                                         </div>
                                     </div>
+                                    <img
+                                        src={`${import.meta.env.BASE_URL}smartmenu-logo.jpg`}
+                                        alt="SmartMenu"
+                                        className="h-11 w-11 shrink-0 rounded-lg object-contain"
+                                    />
                                 </div>
                                 <div className="mt-5 flex items-end justify-between">
                                     <div>

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
     Calculator as CalcIcon,
-    Percent,
     Delete,
     Equal,
     Check,
@@ -63,10 +62,8 @@ export const ReceiptCalculator: React.FC<ReceiptCalculatorProps> = ({
     // Commission helper state
     const [dealPrice, setDealPrice] = useState<string>(String(initialPrice || 3499));
     const [dealCount, setDealCount] = useState<number>(dealsCount && dealsCount > 0 ? dealsCount : 1);
-    const [ratePercent, setRatePercent] = useState<string>(
-        workerCommission !== undefined && workerCommission !== null
-            ? String(workerCommission)
-            : '10'
+    const [commissionAmount, setCommissionAmount] = useState<string>(
+        String((initialPrice || 3499) * ((workerCommission ?? 10) / 100))
     );
     const [bonusAmount, setBonusAmount] = useState<string>('0');
     const [deductionAmount, setDeductionAmount] = useState<string>('0');
@@ -82,27 +79,22 @@ export const ReceiptCalculator: React.FC<ReceiptCalculatorProps> = ({
         }
     }, [dealsCount]);
 
-    // Update defaults when worker commission or package price changes
+    // Set the default per-deal amount from the package price and worker rate.
     useEffect(() => {
-        if (workerCommission !== undefined && workerCommission !== null) {
-            setRatePercent(String(workerCommission));
-        }
-    }, [workerCommission]);
-
-    useEffect(() => {
-        if (initialPrice) {
-            setDealPrice(String(initialPrice));
-        }
-    }, [initialPrice]);
+        const price = initialPrice || 3499;
+        const rate = workerCommission ?? 10;
+        setDealPrice(String(price));
+        setCommissionAmount(String(price * rate / 100));
+    }, [initialPrice, workerCommission]);
 
     // Live calculations for Commission Mode
     const parsedDealPrice = Math.max(0, Number(dealPrice) || 0);
-    const parsedRate = Math.max(0, Number(ratePercent) || 0);
+    const parsedCommissionAmount = Math.max(0, Number(commissionAmount) || 0);
     const parsedBonus = Math.max(0, Number(bonusAmount) || 0);
     const parsedDeduction = Math.max(0, Number(deductionAmount) || 0);
 
     const grossTotal = dealCount * parsedDealPrice;
-    const baseCommission = grossTotal * (parsedRate / 100);
+    const baseCommission = dealCount * parsedCommissionAmount;
     const netCommission = Math.max(0, baseCommission + parsedBonus - parsedDeduction);
 
     // Standard mode live evaluation
@@ -156,8 +148,6 @@ export const ReceiptCalculator: React.FC<ReceiptCalculatorProps> = ({
             return prev + val;
         });
     };
-
-    const quickPercents = [5, 10, 15, 20, 25, 30, 50];
 
     return (
         <div className="bg-zinc-900 text-white rounded-2xl p-4 sm:p-5 border border-zinc-800 shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-200">
@@ -268,43 +258,27 @@ export const ReceiptCalculator: React.FC<ReceiptCalculatorProps> = ({
                         </div>
                     </div>
 
-                    {/* Commission Rate % */}
+                    {/* Commission Amount */}
                     <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
                             <span className="text-[9px] font-black uppercase tracking-wider text-zinc-400">
-                                Commission Rate (%)
+                                Commission Amount (₱ per deal)
                             </span>
                             <span className="text-[9px] font-bold text-zinc-400">
-                                {workerCommission ? `Worker rate: ${workerCommission}%` : 'Standard: 10%'}
+                                {workerCommission !== undefined && workerCommission !== null ? `Worker rate: ${workerCommission}%` : 'Default: 10% of deal price'}
                             </span>
                         </div>
                         <div className="relative">
                             <input
                                 type="number"
-                                value={ratePercent}
-                                onChange={(e) => setRatePercent(e.target.value)}
-                                placeholder="10"
-                                className="w-full px-3 py-2 bg-zinc-800 border border-zinc-700 rounded-xl font-bold text-sm text-white outline-none focus:border-white transition-all pr-8"
+                                min="0"
+                                step="0.01"
+                                value={commissionAmount}
+                                onChange={(e) => setCommissionAmount(e.target.value)}
+                                placeholder="0.00"
+                                className="w-full pl-7 pr-3 py-2 bg-zinc-800 border border-zinc-700 rounded-xl font-bold text-sm text-white outline-none focus:border-white transition-all"
                             />
-                            <Percent className="w-3.5 h-3.5 text-zinc-400 absolute right-3 top-1/2 -translate-y-1/2" />
-                        </div>
-
-                        {/* Quick Rate Pills */}
-                        <div className="flex flex-wrap gap-1 pt-1">
-                            {quickPercents.map(pct => (
-                                <button
-                                    key={pct}
-                                    type="button"
-                                    onClick={() => setRatePercent(String(pct))}
-                                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-all ${
-                                        Number(ratePercent) === pct
-                                            ? 'bg-white text-black'
-                                            : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
-                                    }`}
-                                >
-                                    {pct}%
-                                </button>
-                            ))}
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400">₱</span>
                         </div>
                     </div>
 
@@ -343,7 +317,7 @@ export const ReceiptCalculator: React.FC<ReceiptCalculatorProps> = ({
                             <span className="font-bold text-zinc-200">₱{grossTotal.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</span>
                         </div>
                         <div className="flex justify-between text-[10px] text-zinc-400">
-                            <span>Base Commission ({parsedRate}%):</span>
+                            <span>Base Commission ({dealCount} Ã— â‚±{parsedCommissionAmount.toLocaleString('en-PH', { minimumFractionDigits: 2 })}):</span>
                             <span className="font-bold text-zinc-200">₱{baseCommission.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</span>
                         </div>
                         {(parsedBonus > 0 || parsedDeduction > 0) && (

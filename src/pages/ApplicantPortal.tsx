@@ -306,8 +306,8 @@ export const ApplicantPortal: React.FC = () => {
         e.preventDefault();
         setError(null);
 
-        if (!fullName.trim() || !email.trim() || !phoneNumber.trim()) {
-            setError('Please fill in your name, email, and phone number.');
+        if (!fullName.trim() || !email.trim() || !phoneNumber.trim() || !fbLink.trim()) {
+            setError('Please fill in your name, email, phone number, and Facebook profile link or account name.');
             return;
         }
         setSavingStage(true);
@@ -552,6 +552,18 @@ export const ApplicantPortal: React.FC = () => {
                                 </div>
                             )}
                         </div>
+                        <div className="mx-auto -mt-8 mb-12 flex max-w-4xl justify-center px-4">
+                            <a
+                                href="https://www.facebook.com/WebNegosyoOfficial"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex w-full max-w-sm items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-white px-5 py-3.5 text-sm font-black text-zinc-900 shadow-sm transition hover:bg-zinc-50 active:scale-[0.98]"
+                            >
+                                <Facebook className="h-4 w-4 text-[#1877F2]" />
+                                Visit our SmartMenu FB Page
+                                <ExternalLink className="h-3.5 w-3.5 text-zinc-500" />
+                            </a>
+                        </div>
                     </section>
                 ) : (
                     /* VIEW 2: COMPACT 3-STEP FILL-UP FORM                           */
@@ -582,7 +594,7 @@ export const ApplicantPortal: React.FC = () => {
                                 <form onSubmit={handleProceedToQA} className="space-y-5">
                                     <div className="mb-2 border-b border-zinc-700 pb-4">
                                         <h2 className="mt-1 text-xl font-black tracking-tight text-white">Your contact details</h2>
-                                        <p className="mt-1 text-sm text-zinc-300"><span className="font-semibold text-white">Name, email, and phone</span> are all you need to start. Resume and social links are optional.</p>
+                                        <p className="mt-1 text-sm text-zinc-300"><span className="font-semibold text-white">Name, email, phone, and Facebook profile</span> are required. Resume and other social links are optional.</p>
                                     </div>
                                     <div className="space-y-1">
                                         <label className="text-[11px] font-black uppercase tracking-wider text-zinc-200">
@@ -635,6 +647,15 @@ export const ApplicantPortal: React.FC = () => {
                                                 <Phone className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                                             </div>
                                         </div>
+                                    </div>
+
+                                    <div className="space-y-1">
+                                        <label className="text-[11px] font-black uppercase tracking-wider text-zinc-200">Facebook Profile Link or Account Name *</label>
+                                        <div className="relative">
+                                            <input type="text" required placeholder="facebook.com/juan or Juan Dela Cruz" value={fbLink} onChange={(e) => setFbLink(e.target.value)} className="w-full pl-10 pr-3 py-3.5 bg-zinc-800 border border-zinc-700 rounded-xl font-semibold text-base text-white placeholder:text-zinc-500 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20" />
+                                            <Facebook className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                                        </div>
+                                        <p className="text-[10px] text-zinc-400 font-medium">Ilagay ang profile link o eksaktong Facebook account name.</p>
                                     </div>
 
                                     <details open={showOptionalProfile} onToggle={(event) => setShowOptionalProfile(event.currentTarget.open)} className="group rounded-2xl border border-zinc-700 bg-zinc-800">
@@ -726,25 +747,6 @@ export const ApplicantPortal: React.FC = () => {
                                                 className="w-full px-3 py-3.5 bg-zinc-800 border border-zinc-700 rounded-xl font-semibold text-base text-white placeholder:text-zinc-500 outline-none focus:border-red-500"
                                             />
                                         )}
-                                    </div>
-
-                                    <div className="space-y-1">
-                                        <label className="text-[11px] font-black uppercase tracking-wider text-zinc-200">
-                                            Facebook Profile Link or Account Name (optional)
-                                        </label>
-                                        <div className="relative">
-                                            <input
-                                                type="text"
-                                                placeholder="facebook.com/juan or Juan Dela Cruz"
-                                                value={fbLink}
-                                                onChange={(e) => setFbLink(e.target.value)}
-                                                className="w-full pl-10 pr-3 py-3.5 bg-zinc-800 border border-zinc-700 rounded-xl font-semibold text-base text-white placeholder:text-zinc-500 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20"
-                                            />
-                                            <Facebook className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                                        </div>
-                                        <p className="text-[10px] text-zinc-400 font-medium">
-                                            Best kung i-paste ang exact profile link para siguradong mabubuksan ng recruiter.
-                                        </p>
                                     </div>
 
                                     <div className="space-y-1">

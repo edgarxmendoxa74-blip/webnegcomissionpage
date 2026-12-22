@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import {
     Users,
     Target,
@@ -178,6 +179,33 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
     React.useEffect(() => {
         if (!isOwner) return;
 
+        let isMounted = true;
+        void supabase
+            .from('applicants')
+            .select('id, full_name, created_at')
+            .order('created_at', { ascending: false })
+            .limit(20)
+            .then(({ data, error }) => {
+                if (error) {
+                    console.error('Could not load applicant notifications:', error);
+                    return;
+                }
+                if (!isMounted || !data) return;
+                setNotifications((current) => {
+                    const liveNotifications = current.filter((item) => !item.read);
+                    const liveIds = new Set(liveNotifications.map((item) => item.id));
+                    const recentApplicants = data
+                        .filter((applicant) => !liveIds.has(applicant.id))
+                        .map((applicant) => ({
+                            id: applicant.id,
+                            name: applicant.full_name || 'Someone',
+                            time: applicant.created_at ? new Date(applicant.created_at) : new Date(),
+                            read: true,
+                        }));
+                    return [...liveNotifications, ...recentApplicants].slice(0, 20);
+                });
+            });
+
         const channel = supabase
             .channel('layout-applicants-notif')
             .on(
@@ -199,7 +227,10 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
             )
             .subscribe();
 
-        return () => { supabase.removeChannel(channel); };
+        return () => {
+            isMounted = false;
+            supabase.removeChannel(channel);
+        };
     }, [isOwner]);
 
     // Close notif panel when clicking outside
@@ -313,12 +344,6 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                     <button type="button" onClick={() => setActiveTab('Links')} aria-current={activeTab === 'Links' ? 'page' : undefined} className={cn("flex items-center justify-between gap-3 px-5 py-3.5 rounded-xl border transition-all w-full", activeTab === 'Links' ? "text-white bg-black border-black shadow-lg shadow-black/10" : "text-zinc-600 bg-white border-zinc-200 hover:border-zinc-400 hover:bg-zinc-50 hover:text-black")}>
                         <span className="flex items-center gap-3"><ExternalLink className="w-5 h-5" /><span className="font-bold tracking-tight">Links</span></span>
                     </button>
-                    {/* Logout at the bottom of nav */}
-                    <NavItem
-                        icon={LogOut}
-                        label="Logout"
-                        onClick={signOut}
-                    />
                 </nav>
 
                 <div className="mt-auto space-y-2 pt-8">
@@ -369,27 +394,28 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                                     )}
                                 </button>
 
-                                {/* Notification dropdown panel */}
-                                <AnimatePresence>
+                                {/* Notification popup modal */}
+                                {createPortal(<AnimatePresence>
                                     {notifOpen && (
                                         <motion.div
-                                            role="dialog"
-                                            aria-label="Notifications"
-                                            className="fixed inset-0 z-[55] bg-white flex flex-col"
-                                            initial={{ x: '100%' }}
-                                            animate={{ x: 0 }}
-                                            exit={{ x: '100%' }}
-                                            transition={{ type: 'spring', damping: 30, stiffness: 320 }}
+                                            className="fixed inset-0 z-[55] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+                                            initial={{ opacity: 0 }}
+                                            animate={{ opacity: 1 }}
+                                            exit={{ opacity: 0 }}
+                                            onClick={() => setNotifOpen(false)}
                                         >
-                                            {/* Page header */}
-                                            <div className="flex items-center gap-3 px-4 shrink-0 border-b border-zinc-100 bg-white"
-                                                style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))', paddingBottom: '0.75rem' }}>
-                                                <button
-                                                    onClick={() => setNotifOpen(false)}
-                                                    className="w-9 h-9 rounded-xl border border-zinc-200 flex items-center justify-center text-zinc-600 hover:text-black active:scale-95 transition-all shrink-0"
-                                                >
-                                                    <ChevronLeft className="w-5 h-5" />
-                                                </button>
+                                            <motion.div
+                                                role="dialog"
+                                                aria-modal="true"
+                                                aria-label="Notifications"
+                                                onClick={(event) => event.stopPropagation()}
+                                                className="flex h-[min(42rem,calc(100dvh-2rem))] min-h-0 w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl"
+                                                initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                exit={{ opacity: 0, y: 12, scale: 0.97 }}
+                                                transition={{ duration: 0.18, ease: 'easeOut' }}
+                                            >
+                                            <div className="flex items-center gap-3 px-4 py-3 shrink-0 border-b border-zinc-100 bg-white">
                                                 <div className="flex items-center gap-2 flex-1 min-w-0">
                                                     <Bell className="w-4 h-4 text-zinc-700 shrink-0" />
                                                     <span className="text-sm font-black text-black uppercase tracking-tight">Notifications</span>
@@ -413,38 +439,14 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                                                         </button>
                                                     )}
                                                 </div>
+                                                <button
+                                                    onClick={() => setNotifOpen(false)}
+                                                    aria-label="Close notifications"
+                                                    className="w-9 h-9 rounded-xl border border-zinc-200 flex items-center justify-center text-zinc-500 hover:text-black hover:bg-zinc-50 active:scale-95 transition-all shrink-0"
+                                                >
+                                                    <X className="w-4 h-4" />
+                                                </button>
                                             </div>
-                                            {/* Panel header */}
-                                            <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-100">
-                                                <div className="flex items-center gap-2">
-                                                    <Bell className="w-4 h-4 text-zinc-700" />
-                                                    <span className="text-sm font-black text-black uppercase tracking-tight">Notifications</span>
-                                                    {unreadCount > 0 && (
-                                                        <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-black">
-                                                            {unreadCount} new
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div className="flex items-center gap-1">
-                                                    {unreadCount > 0 && (
-                                                        <button
-                                                            onClick={markAllRead}
-                                                            className="text-[10px] font-bold text-zinc-400 hover:text-black px-2 py-1 rounded-lg hover:bg-zinc-50 transition-colors cursor-pointer"
-                                                        >
-                                                            Mark all read
-                                                        </button>
-                                                    )}
-                                                    {notifications.length > 0 && (
-                                                        <button
-                                                            onClick={clearAll}
-                                                            className="text-[10px] font-bold text-zinc-400 hover:text-red-500 px-2 py-1 rounded-lg hover:bg-zinc-50 transition-colors cursor-pointer"
-                                                        >
-                                                            Clear
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </div>
-
                                             {/* Permission status banner */}
                                             {notifPermission !== 'granted' && (
                                                 <div className={cn(
@@ -473,7 +475,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                                             )}
 
                                             {/* Notification list */}
-                                            <div className="flex-1 overflow-y-auto">
+                                            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                                                 {notifications.length === 0 ? (
                                                     <div className="flex flex-col items-center justify-center h-full gap-3 text-zinc-300 py-24">
                                                         <Bell className="w-12 h-12" />
@@ -499,7 +501,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                                                                     <UserPlus className="w-5 h-5 text-emerald-600" />
                                                                 </div>
                                                                 <div className="flex-1 min-w-0">
-                                                                    <p className="text-sm font-black text-black truncate">{notif.name}</p>
+                                                                    <p className="text-sm font-black leading-snug text-black whitespace-normal break-words">{notif.name}</p>
                                                                     <p className="text-xs text-zinc-500 font-medium mt-0.5">Applied via hiring portal</p>
                                                                     <p className="text-[10px] text-zinc-400 font-medium mt-0.5">{timeAgo(notif.time)}</p>
                                                                 </div>
@@ -514,8 +516,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
 
                                             {/* Footer */}
                                             {notifications.length > 0 && (
-                                                <div className="border-t border-zinc-100 p-3 shrink-0"
-                                                    style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
+                                                <div className="border-t border-zinc-100 p-3 shrink-0">
                                                     <button
                                                         onClick={() => { markAllRead(); setActiveTab('Applicants'); setNotifOpen(false); }}
                                                         className="w-full py-3 text-sm font-bold text-zinc-600 hover:text-black hover:bg-zinc-50 rounded-xl transition-colors cursor-pointer"
@@ -524,9 +525,10 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                                                     </button>
                                                 </div>
                                             )}
+                                            </motion.div>
                                         </motion.div>
                                     )}
-                                </AnimatePresence>
+                                </AnimatePresence>, document.body)}
                             </div>
                         )}
 
