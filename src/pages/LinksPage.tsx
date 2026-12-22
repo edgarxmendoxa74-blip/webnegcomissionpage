@@ -25,37 +25,71 @@ export const LinksPage: React.FC = () => {
     }
   };
 
-  const downloadQr = (label: string, qrUrl: string) => {
-    const qr = qrImages.current[label];
-    const logo = logoRef.current;
-    if (!qr || !logo || !qr.naturalWidth || !logo.complete) {
-      window.open(qrUrl, '_blank', 'noopener,noreferrer');
-      return;
-    }
-
+  const downloadQr = async (label: string, qrUrl: string) => {
     try {
+      // Fetch into a blob first so drawing the remote QR image does not taint
+      // the canvas and prevent PNG export.
+      const response = await fetch(qrUrl, { mode: 'cors' });
+      if (!response.ok) throw new Error('QR image could not be loaded');
+      const qrBlob = await response.blob();
+      const qrObjectUrl = URL.createObjectURL(qrBlob);
+      const qr = new Image();
+      qr.src = qrObjectUrl;
+      await new Promise<void>((resolve, reject) => {
+        qr.onload = () => resolve();
+        qr.onerror = () => reject(new Error('QR image could not be decoded'));
+      });
+
+      const logo = logoRef.current;
+      if (logo && !logo.complete) {
+        await new Promise<void>((resolve, reject) => {
+          logo.onload = () => resolve();
+          logo.onerror = () => reject(new Error('Logo could not be loaded'));
+        });
+      }
+
       const canvas = document.createElement('canvas');
       canvas.width = qr.naturalWidth;
       canvas.height = qr.naturalHeight;
       const context = canvas.getContext('2d');
       if (!context) throw new Error('Canvas unavailable');
       context.drawImage(qr, 0, 0, canvas.width, canvas.height);
-      const size = Math.round(canvas.width * 0.24);
-      const padding = Math.round(size * 0.14);
-      const box = size + padding * 2;
-      const x = Math.round((canvas.width - box) / 2);
-      const y = Math.round((canvas.height - box) / 2);
-      context.fillStyle = '#ffffff';
-      context.beginPath();
-      context.roundRect(x, y, box, box, Math.round(box * 0.18));
-      context.fill();
-      context.drawImage(logo, x + padding, y + padding, size, size);
+      if (logo?.complete && logo.naturalWidth) {
+        const size = Math.round(canvas.width * 0.24);
+        const padding = Math.round(size * 0.14);
+        const box = size + padding * 2;
+        const x = Math.round((canvas.width - box) / 2);
+        const y = Math.round((canvas.height - box) / 2);
+        context.fillStyle = '#ffffff';
+        context.beginPath();
+        context.roundRect(x, y, box, box, Math.round(box * 0.18));
+        context.fill();
+        context.drawImage(logo, x + padding, y + padding, size, size);
+      }
+
+      const pngBlob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('PNG export failed')), 'image/png');
+      });
       const anchor = document.createElement('a');
-      anchor.href = canvas.toDataURL('image/png');
+      const downloadUrl = URL.createObjectURL(pngBlob);
+      anchor.href = downloadUrl;
       anchor.download = `${label.toLowerCase()}-qr-code.png`;
+      document.body.appendChild(anchor);
       anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      URL.revokeObjectURL(qrObjectUrl);
     } catch {
-      window.open(qrUrl, '_blank', 'noopener,noreferrer');
+      // If the QR provider blocks CORS, still download a PNG through its
+      // direct image endpoint instead of opening a new tab.
+      const anchor = document.createElement('a');
+      anchor.href = qrUrl;
+      anchor.download = `${label.toLowerCase()}-qr-code.png`;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
     }
   };
 
@@ -96,7 +130,7 @@ export const LinksPage: React.FC = () => {
                     <img ref={logoRef} src="/smartmenu-logo.jpg" alt="SmartMenu logo" className="h-full w-full rounded-lg object-contain" />
                   </div>
                 </div>
-                <button type="button" onClick={() => downloadQr(label, qrUrl)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200 px-4 py-2.5 text-xs font-bold text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-50">
+                <button type="button" onClick={() => void downloadQr(label, qrUrl)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200 px-4 py-2.5 text-xs font-bold text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-50">
                   <Download className="h-4 w-4" /> Download QR
                 </button>
               </div>
