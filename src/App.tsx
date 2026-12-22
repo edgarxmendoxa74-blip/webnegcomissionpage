@@ -26,6 +26,7 @@ import { QuotationGenerator } from './pages/QuotationGenerator';
 import { MonthlySubscriptions } from './pages/MonthlySubscriptions';
 import { SubscriptionPayment } from './pages/SubscriptionPayment';
 import { SubscriptionPayments } from './pages/SubscriptionPayments';
+import { LinksPage } from './pages/LinksPage';
 import { OfflineBanner } from './components/OfflineBanner';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -81,6 +82,8 @@ function AppContent() {
         return <MonthlySubscriptions />;
       case 'Pay Subscription':
         return <SubscriptionPayments />;
+      case 'Links':
+        return <LinksPage />;
       default:
         return (
           <div className="flex flex-col items-center justify-center min-h-[50vh] text-muted-foreground text-center">

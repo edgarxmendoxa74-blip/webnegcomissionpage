@@ -33,6 +33,7 @@ export interface SalesQuestion {
     badge: string;
     question: string;
     hint: string;
+    options: [string, string, string, string];
 }
 
 export const SALES_QUESTIONS: SalesQuestion[] = [
@@ -46,7 +47,13 @@ export const SALES_QUESTIONS: SalesQuestion[] = [
         section: 'HR & Personality',
         badge: 'About You & Background',
         question: '1. Tell us about yourself, your personal background, and what makes you a great fit for our team.',
-        hint: 'Share your background, passions, and communication experience.'
+        hint: 'Choose the answer that best describes you.',
+        options: [
+            'I communicate clearly and enjoy helping people.',
+            'I am reliable and ready to learn new skills.',
+            'I have experience working with customers or clients.',
+            'I am motivated to grow and contribute to a team.'
+        ]
     },
     {
         id: 'q_hr_strengths_weaknesses',
@@ -54,31 +61,41 @@ export const SALES_QUESTIONS: SalesQuestion[] = [
         section: 'HR & Personality',
         badge: 'Strengths & Weaknesses',
         question: '2. What are your greatest strengths and weaknesses, and what concrete steps do you take to improve your weaknesses?',
-        hint: 'Be genuine. Highlight your key strengths and how you actively work on areas of growth.'
-    },
-    {
-        id: 'q_hr_company_contribution',
-        category: 'personality',
-        section: 'HR & Personality',
-        badge: 'Contribution to Company',
-        question: '3. How can you contribute to SmartMenu, and in what specific ways will your skills help our company grow?',
-        hint: 'Explain how your efforts will help restaurant owners succeed and drive company revenue.'
+        hint: 'Choose the answer closest to how you improve.',
+        options: [
+            'I ask for feedback and practice the skills I need to improve.',
+            'I set small goals and review my progress regularly.',
+            'I learn from mistakes and try a better approach next time.',
+            'I stay patient and keep working when something is difficult.'
+        ]
     },
     {
         id: 'q_hr_motivation_goals',
         category: 'personality',
         section: 'HR & Personality',
         badge: 'Motivation & Why Us',
-        question: '4. Why do you want to work with SmartMenu, and what are your career and income goals for the next 12 months?',
-        hint: 'Share your personal ambition and why SmartMenu excites you over other opportunities.'
+        question: '3. Why do you want to work with SmartMenu, and what are your career and income goals for the next 12 months?',
+        hint: 'Choose the goal that best matches your motivation.',
+        options: [
+            'I want to build sales skills and grow my career.',
+            'I want flexible remote work and performance-based earnings.',
+            'I want to help restaurants discover useful digital tools.',
+            'I want to learn, improve, and reach clear work goals.'
+        ]
     },
     {
         id: 'q_hr_pressure_resilience',
         category: 'personality',
         section: 'HR & Personality',
         badge: 'Handling Pressure & Work Ethic',
-        question: '5. How do you handle work pressure, stressful days, and stay self-disciplined in a remote work environment?',
-        hint: 'Explain how you stay calm, organized, and maintain high energy when facing challenges.'
+        question: '4. How do you handle work pressure, stressful days, and stay self-disciplined in a remote work environment?',
+        hint: 'Choose the approach you would most likely use.',
+        options: [
+            'I organize my tasks and focus on one priority at a time.',
+            'I keep a routine and take responsibility for my schedule.',
+            'I stay calm, ask for guidance when needed, and keep going.',
+            'I check my progress and adjust my plan when needed.'
+        ]
     }
 ];
 

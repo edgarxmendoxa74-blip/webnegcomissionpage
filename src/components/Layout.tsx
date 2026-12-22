@@ -22,6 +22,7 @@ import {
     Shield,
     CreditCard,
     ExternalLink,
+    ChevronDown,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { clsx, type ClassValue } from 'clsx';
@@ -96,16 +97,17 @@ const navItems = [
 
 const primaryLabels = ['Master List', 'Receipts', 'Daily Audit'];
 const primaryItems = navItems.filter((n) => primaryLabels.includes(n.label));
-const moreItems = navItems.filter((n) => !primaryLabels.includes(n.label));
-const portalLinks = [
-    { label: 'Hiring', href: 'https://webnegosyohiring.devs.surf/hiring' },
-    { label: 'Partners', href: 'https://webnegosyohiring.devs.surf/partners' },
-    { label: 'Subscription', href: 'https://webnegosyohiring.devs.surf/subscription' },
+const navGroups = [
+    { label: 'Sales', icon: TrendingUp, items: ['Sales', 'Master List', 'Receipts', 'Daily Audit', 'Monitoring', 'Expenses'] },
+    { label: 'Team', icon: Users, items: ['Manage Team', 'Applicants', 'Training Videos'] },
+    { label: 'Business', icon: Briefcase, items: ['Partners', 'Certificate', 'Quotation', 'Monthly', 'Pay Subscription'] },
 ];
+const navItemByLabel = Object.fromEntries(navItems.map((item) => [item.label, item]));
 
 export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) => {
     const { profile, isOwner, signOut } = useAuth();
     const [moreOpen, setMoreOpen] = React.useState(false);
+    const [expandedNavGroup, setExpandedNavGroup] = React.useState('Sales');
     const [showTerms, setShowTerms] = React.useState(false);
     const [userMenuOpen, setUserMenuOpen] = React.useState(false);
     const userMenuRef = React.useRef<HTMLDivElement>(null);
@@ -121,6 +123,11 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
         return () => document.removeEventListener('mousedown', handler);
     }, [userMenuOpen]);
     const mainRef = React.useRef<HTMLElement>(null);
+
+    React.useEffect(() => {
+        const activeGroup = navGroups.find((group) => group.items.includes(activeTab));
+        if (activeGroup) setExpandedNavGroup(activeGroup.label);
+    }, [activeTab]);
 
     // ── Notification permission + SW message ───────────────────────────────
     const [notifPermission, setNotifPermission] = React.useState<NotificationPermission | null>(null);
@@ -239,7 +246,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
         return () => window.removeEventListener('keydown', onKey);
     }, [moreOpen]);
 
-    const moreActive = moreItems.some((n) => n.label === activeTab);
+    const moreActive = navGroups.some((group) => group.items.includes(activeTab) && !primaryLabels.includes(activeTab));
 
     const profileBadge = profile && (
         <>
@@ -273,30 +280,37 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                 </div>
 
                 <nav className="space-y-2">
-                    {navItems.map((item) => (
-                        <NavItem
-                            key={item.label}
-                            icon={item.icon}
-                            label={item.label}
-                            isActive={activeTab === item.label}
-                            onClick={() => setActiveTab(item.label)}
-                        />
-                    ))}
-                    <div className="pt-5 mt-5 border-t border-zinc-100">
-                        <p className="px-5 mb-2 text-[9px] font-black uppercase tracking-[0.2em] text-zinc-400">Portals</p>
-                        {portalLinks.map(({ label, href }) => (
-                            <a
-                                key={label}
-                                href={href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex items-center justify-between gap-3 px-5 py-3 rounded-xl text-zinc-500 hover:bg-zinc-50 hover:text-black transition-colors"
-                            >
-                                <span className="font-semibold tracking-tight">{label}</span>
-                                <ExternalLink className="w-4 h-4" />
-                            </a>
-                        ))}
-                    </div>
+                    {navGroups.map((group) => {
+                        const GroupIcon = group.icon;
+                        const isExpanded = expandedNavGroup === group.label;
+                        const groupActive = group.items.includes(activeTab);
+                        return (
+                            <div key={group.label}>
+                                <button
+                                    type="button"
+                                    onClick={() => setExpandedNavGroup(isExpanded ? '' : group.label)}
+                                    aria-expanded={isExpanded}
+                                    className={cn(
+                                        "flex items-center justify-between gap-3 px-5 py-3.5 rounded-xl border transition-all w-full",
+                                        groupActive || isExpanded ? "text-white bg-black border-black shadow-lg shadow-black/10" : "text-zinc-600 bg-white border-zinc-200 hover:border-zinc-400 hover:bg-zinc-50 hover:text-black"
+                                    )}
+                                >
+                                    <span className="flex items-center gap-3"><GroupIcon className="w-5 h-5" /><span className="font-bold tracking-tight">{group.label}</span></span>
+                                    <ChevronDown className={cn("w-4 h-4 transition-transform", isExpanded && "rotate-180")} />
+                                </button>
+                                {isExpanded && <div className="ml-3 pl-2 border-l border-zinc-100 space-y-1">
+                                    {group.items.map((label) => {
+                                        const item = navItemByLabel[label];
+                                        if (!item) return null;
+                                        return <NavItem key={label} icon={item.icon} label={label} isActive={activeTab === label} onClick={() => setActiveTab(label)} />;
+                                    })}
+                                </div>}
+                            </div>
+                        );
+                    })}
+                    <button type="button" onClick={() => setActiveTab('Links')} aria-current={activeTab === 'Links' ? 'page' : undefined} className={cn("flex items-center justify-between gap-3 px-5 py-3.5 rounded-xl border transition-all w-full", activeTab === 'Links' ? "text-white bg-black border-black shadow-lg shadow-black/10" : "text-zinc-600 bg-white border-zinc-200 hover:border-zinc-400 hover:bg-zinc-50 hover:text-black")}>
+                        <span className="flex items-center gap-3"><ExternalLink className="w-5 h-5" /><span className="font-bold tracking-tight">Links</span></span>
+                    </button>
                     {/* Logout at the bottom of nav */}
                     <NavItem
                         icon={LogOut}
@@ -577,38 +591,31 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
 
                         {/* Nav items */}
                         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1.5">
-                            {moreItems.map(({ icon: Icon, label }) => {
-                                const active = activeTab === label;
+                            {navGroups.map((group) => {
+                                const GroupIcon = group.icon;
+                                const isExpanded = expandedNavGroup === group.label;
+                                const groupActive = group.items.includes(activeTab);
                                 return (
-                                    <button
-                                        key={label}
-                                        onClick={() => { setActiveTab(label); setMoreOpen(false); }}
-                                        aria-current={active ? 'page' : undefined}
-                                        className={cn(
-                                            "flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl text-left transition-all active:scale-[0.98]",
-                                            active ? "bg-black text-white" : "bg-zinc-50 text-black hover:bg-zinc-100"
-                                        )}
-                                    >
-                                        <Icon className="w-5 h-5 shrink-0" />
-                                        <span className="text-sm font-black uppercase tracking-tight">{label}</span>
-                                    </button>
+                                    <div key={group.label}>
+                                        <button type="button" onClick={() => setExpandedNavGroup(isExpanded ? '' : group.label)} aria-expanded={isExpanded} className={cn("flex items-center justify-between gap-3 w-full px-4 py-3.5 rounded-2xl text-left border transition-all", groupActive || isExpanded ? "bg-black border-black text-white shadow-lg shadow-black/10" : "bg-white border-zinc-200 text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50")}>
+                                            <span className="flex items-center gap-3"><GroupIcon className="w-5 h-5" /><span className="text-sm font-black uppercase tracking-tight">{group.label}</span></span>
+                                            <ChevronDown className={cn("w-4 h-4 transition-transform", isExpanded && "rotate-180")} />
+                                        </button>
+                                        {isExpanded && <div className="pl-3 pt-1 space-y-1">
+                                            {group.items.map((label) => {
+                                                const item = navItemByLabel[label];
+                                                if (!item) return null;
+                                                const ItemIcon = item.icon;
+                                                const active = activeTab === label;
+                                                return <button key={label} onClick={() => { setActiveTab(label); setMoreOpen(false); }} aria-current={active ? 'page' : undefined} className={cn("flex items-center gap-3 w-full px-4 py-3 rounded-xl text-left", active ? "bg-black text-white" : "text-zinc-600 hover:bg-zinc-50")}><ItemIcon className="w-4 h-4" /><span className="text-xs font-bold">{label}</span></button>;
+                                            })}
+                                        </div>}
+                                    </div>
                                 );
                             })}
-                            <div className="pt-5 mt-5 border-t border-zinc-100">
-                                <p className="px-4 mb-2 text-[9px] font-black uppercase tracking-[0.2em] text-zinc-400">Portals</p>
-                                {portalLinks.map(({ label, href }) => (
-                                    <a
-                                        key={label}
-                                        href={href}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="flex items-center justify-between w-full px-4 py-3.5 rounded-2xl text-left text-zinc-700 hover:bg-zinc-50 transition-colors"
-                                    >
-                                        <span className="text-sm font-black uppercase tracking-tight">{label}</span>
-                                        <ExternalLink className="w-4 h-4 shrink-0 text-zinc-400" />
-                                    </a>
-                                ))}
-                            </div>
+                            <button type="button" onClick={() => { setActiveTab('Links'); setMoreOpen(false); }} aria-current={activeTab === 'Links' ? 'page' : undefined} className={cn("flex items-center justify-between gap-3 w-full px-4 py-3.5 rounded-2xl border transition-all", activeTab === 'Links' ? "bg-black border-black text-white shadow-lg shadow-black/10" : "bg-white border-zinc-200 text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50")}>
+                                <span className="flex items-center gap-3"><ExternalLink className="w-5 h-5" /><span className="text-sm font-black uppercase tracking-tight">Links</span></span>
+                            </button>
                         </div>
 
                         {/* Footer actions */}
