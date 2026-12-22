@@ -225,14 +225,14 @@ export const EmployeeDashboard: React.FC = () => {
                     table: 'leads'
                 },
                 () => {
-                    fetchLeads();
+                    void fetchLeads(false);
                 }
             )
             .subscribe();
 
         // Polling fallback & focus refresh
-        const poll = setInterval(fetchLeads, 8000);
-        const handleFocus = () => fetchLeads();
+        const poll = setInterval(() => { void fetchLeads(false); }, 8000);
+        const handleFocus = () => { void fetchLeads(false); };
         window.addEventListener('focus', handleFocus);
 
         return () => {
@@ -242,9 +242,9 @@ export const EmployeeDashboard: React.FC = () => {
         };
     }, [profile]);
 
-    const fetchLeads = async () => {
+    const fetchLeads = async (showLoading = true) => {
         if (!profile?.id) return;
-        setLoading(true);
+        if (showLoading) setLoading(true);
         try {
             const { data, error } = await supabase
                 .from('leads')
@@ -256,7 +256,7 @@ export const EmployeeDashboard: React.FC = () => {
         } catch (err) {
             console.error('Error fetching leads:', err);
         } finally {
-            setLoading(false);
+            if (showLoading) setLoading(false);
         }
     };
 

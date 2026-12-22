@@ -169,7 +169,7 @@ export const GroupChat: React.FC = () => {
                     id: Math.floor(Math.random() * 100000),
                     title: `${senderName} · Group Chat`,
                     body,
-                    smallIcon: 'ic_stat_icon_config_sample',
+                    smallIcon: 'ic_stat_webnegosyo',
                     sound: 'default',
                 }],
             }).catch(() => {});
@@ -252,9 +252,13 @@ export const GroupChat: React.FC = () => {
                     console.log('[Chat] Chat closed → incrementing badge');
                     setUnread(u => u + 1);
                     fireNotification(incoming);
+                } else if (Capacitor.isNativePlatform()) {
+                    // Native system notifications cover a closed chat. When it
+                    // is open, play the in-app chime so new messages stay audible.
+                    playNotificationSound();
                 } else if (!atBottomRef.current) {
                     console.log('[Chat] Chat open but scrolled up → showing toast');
-                    if (!Capacitor.isNativePlatform()) playNotificationSound();
+                    playNotificationSound();
                     const senderName = (incoming as any).sender?.name || 'Someone';
                     const preview = incoming.content
                         ? (incoming.content.length > 50 ? incoming.content.slice(0, 50) + '…' : incoming.content)
@@ -262,7 +266,8 @@ export const GroupChat: React.FC = () => {
                     setToast({ id: incoming.id, text: preview, sender: senderName });
                     setTimeout(() => setToast(null), 4000);
                 } else {
-                    console.log('[Chat] Chat open and at bottom — no badge needed');
+                    console.log('[Chat] Chat open and at bottom — playing incoming message sound');
+                    if (!Capacitor.isNativePlatform()) playNotificationSound();
                 }
             })
             .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'chat_messages' }, () => {

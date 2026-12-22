@@ -1,5 +1,6 @@
 import React from 'react';
 import { Check, Copy, Download, ExternalLink, Link2 } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 
 const PUBLIC_LINKS = [
   { label: 'Hiring', href: 'https://webnegosyohiring.devs.surf/hiring', description: 'Application page for new sales consultants.' },
@@ -74,6 +75,21 @@ export const LinksPage: React.FC = () => {
       const pngBlob = await new Promise<Blob>((resolve, reject) => {
         canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('PNG export failed')), 'image/png');
       });
+      if (Capacitor.isNativePlatform()) {
+        const { Filesystem, Directory } = await import('@capacitor/filesystem');
+        const { Share } = await import('@capacitor/share');
+        const data = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+          reader.onerror = () => reject(new Error('QR image could not be prepared'));
+          reader.readAsDataURL(pngBlob);
+        });
+        const fileName = `${label.toLowerCase()}-qr-code.png`;
+        const saved = await Filesystem.writeFile({ path: fileName, data, directory: Directory.Cache });
+        await Share.share({ title: fileName, url: saved.uri, dialogTitle: 'I-save o i-share ang QR code' });
+        URL.revokeObjectURL(qrObjectUrl);
+        return;
+      }
       const anchor = document.createElement('a');
       const downloadUrl = URL.createObjectURL(pngBlob);
       anchor.href = downloadUrl;

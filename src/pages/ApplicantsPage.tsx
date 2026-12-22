@@ -72,35 +72,6 @@ export const ApplicantsPage: React.FC = () => {
     const [newApplicantToast, setNewApplicantToast] = useState<{ name: string } | null>(null);
     const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const playNotificationSound = () => {
-        try {
-            const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-
-            const playTone = (freq: number, startAt: number, duration: number, vol = 0.4) => {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(freq, ctx.currentTime + startAt);
-                gain.gain.setValueAtTime(0, ctx.currentTime + startAt);
-                gain.gain.linearRampToValueAtTime(vol, ctx.currentTime + startAt + 0.01);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startAt + duration);
-                osc.start(ctx.currentTime + startAt);
-                osc.stop(ctx.currentTime + startAt + duration);
-            };
-
-            // Three-note ascending chime: C5 → E5 → G5
-            playTone(523, 0.00, 0.18);
-            playTone(659, 0.18, 0.18);
-            playTone(784, 0.36, 0.30);
-
-            setTimeout(() => ctx.close(), 1200);
-        } catch {
-            // Browser blocked AudioContext — silently ignore
-        }
-    };
-
     const showNewApplicantToast = (name: string) => {
         if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
         setNewApplicantToast({ name });
@@ -163,7 +134,6 @@ export const ApplicantsPage: React.FC = () => {
             // Detect new applicant on background refreshes
             if (isBackground && knownCountRef.current !== null && list.length > knownCountRef.current) {
                 const newest = list[0]; // fetchAllApplicants returns newest first
-                playNotificationSound();
                 showNewApplicantToast(newest?.full_name || 'Someone');
             }
             knownCountRef.current = list.length;
@@ -187,7 +157,6 @@ export const ApplicantsPage: React.FC = () => {
                 { event: 'INSERT', schema: 'public', table: 'applicants' },
                 (payload) => {
                     const name = (payload.new as any)?.full_name || 'Someone';
-                    playNotificationSound();
                     showNewApplicantToast(name);
                     loadData(true);
                 }

@@ -169,6 +169,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                     id: Math.floor(Math.random() * 2_000_000_000),
                     title: 'New Applicant!',
                     body: `${name} just applied via the hiring portal.`,
+                    smallIcon: 'ic_stat_webnegosyo',
                     schedule: { at: new Date(Date.now() + 500) },
                     sound: 'default',
                     extra: { tab: 'Applicants' },
@@ -176,6 +177,27 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
             }).catch((error) => console.error('Could not show applicant notification:', error));
             return;
         }
+        // The service worker notification is useful in the background; this
+        // short chime also covers the case where the app is already open.
+        try {
+            const AudioContextConstructor = window.AudioContext || (window as any).webkitAudioContext;
+            if (AudioContextConstructor) {
+                const context = new AudioContextConstructor();
+                const oscillator = context.createOscillator();
+                const gain = context.createGain();
+                oscillator.connect(gain);
+                gain.connect(context.destination);
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(880, context.currentTime);
+                oscillator.frequency.setValueAtTime(1046, context.currentTime + 0.13);
+                gain.gain.setValueAtTime(0.0001, context.currentTime);
+                gain.gain.linearRampToValueAtTime(0.22, context.currentTime + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.4);
+                oscillator.start();
+                oscillator.stop(context.currentTime + 0.42);
+                window.setTimeout(() => void context.close(), 600);
+            }
+        } catch { /* Browser may block audio until the owner interacts. */ }
         if (!('serviceWorker' in navigator)) return;
         navigator.serviceWorker.ready.then(reg => {
             reg.active?.postMessage({ type: 'NEW_APPLICANT', name });
