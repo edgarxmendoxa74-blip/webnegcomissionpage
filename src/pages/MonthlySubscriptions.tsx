@@ -58,6 +58,38 @@ export interface SmartMenuSubscription {
 
 type StatusFilter = 'all' | 'due' | 'paid' | 'upcoming';
 type ViewMode = 'grid' | 'sheet';
+type InvoiceEmailTemplate = { subject: string; body: string };
+
+export const INVOICE_TEMPLATE_KEY = 'smartmenu_monthly_invoice_email_template';
+export const DEFAULT_INVOICE_TEMPLATE: InvoiceEmailTemplate = {
+  subject: 'SmartMenu Subscription Invoice - {{business_name}}',
+  body: `Dear {{client_name}},
+
+Please find the billing details for your SmartMenu monthly subscription for {{business_name}} below.
+
+SUBSCRIPTION INVOICE
+Client: {{client_name}}
+Business: {{business_name}}
+Package: {{package_name}}
+Monthly subscription fee: {{monthly_fee}}
+Number of branches: {{branch_count}}
+Branch monthly fee: {{branch_fee}} per branch
+Total branch monthly fee: {{branch_total}}
+Total monthly subscription: {{monthly_total}}
+Due date: {{due_date}}
+
+Please complete your payment by the due date to avoid any interruption to your SmartMenu service.
+
+To submit your payment and upload proof of payment, please use the secure link below:
+{{payment_link}}
+
+Once submitted, our team will review your payment and contact you if any additional information is needed.
+
+Thank you for choosing SmartMenu. We appreciate your continued business.
+
+Kind regards,
+WebNegosyo / SmartMenu Billing Team`,
+};
 
 const PAYMENT_METHODS = ['GCash', 'Maya', 'BDO', 'BPI', 'Bank Transfer', 'Cash'];
 
@@ -150,38 +182,22 @@ function getDiffDays(dueIso: string, todayIso: string): number {
   return Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
 }
 
-function buildInvoiceEmailContent(sub: SmartMenuSubscription) {
-  const subject = `SmartMenu Subscription Invoice - ${sub.business_name}`;
-  const body = [
-    `Dear ${sub.client_name},`,
-    '',
-    `Please find the billing details for your SmartMenu monthly subscription for ${sub.business_name} below.`,
-    '',
-    'SUBSCRIPTION INVOICE',
-    `Client: ${sub.client_name}`,
-    `Business: ${sub.business_name}`,
-    `Package: ${sub.package_name || 'SmartMenu Monthly Subscription'}`,
-    `Monthly subscription fee: ${peso(sub.monthly_price)}`,
-    `Number of branches: ${Number(sub.number_of_branch) || 0}`,
-    `Branch monthly fee: ${peso(BRANCH_MONTHLY_RATE)} per branch`,
-    `Total branch monthly fee: ${peso((Number(sub.number_of_branch) || 0) * BRANCH_MONTHLY_RATE)}`,
-    `Total monthly subscription: ${peso((Number(sub.monthly_price) || 0) + (Number(sub.number_of_branch) || 0) * BRANCH_MONTHLY_RATE)}`,
-    `Due date: ${formatReadableDate(sub.due_date)}`,
-    '',
-    'Please complete your payment by the due date to avoid any interruption to your SmartMenu service.',
-    '',
-    'To submit your payment and upload proof of payment, please use the secure link below:',
-    buildSubscriptionPaymentLink(sub),
-    '',
-    'Once submitted, our team will review your payment and contact you if any additional information is needed.',
-    '',
-    'Thank you for choosing SmartMenu. We appreciate your continued business.',
-    '',
-    'Kind regards,',
-    'WebNegosyo / SmartMenu Billing Team',
-  ].join('\n');
-
-  return { subject, body };
+function buildInvoiceEmailContent(sub: SmartMenuSubscription, template: InvoiceEmailTemplate) {
+  const branchCount = Number(sub.number_of_branch) || 0;
+  const values: Record<string, string> = {
+    client_name: sub.client_name,
+    business_name: sub.business_name,
+    package_name: sub.package_name || 'SmartMenu Monthly Subscription',
+    monthly_fee: peso(sub.monthly_price),
+    branch_count: String(branchCount),
+    branch_fee: peso(BRANCH_MONTHLY_RATE),
+    branch_total: peso(branchCount * BRANCH_MONTHLY_RATE),
+    monthly_total: peso((Number(sub.monthly_price) || 0) + branchCount * BRANCH_MONTHLY_RATE),
+    due_date: formatReadableDate(sub.due_date),
+    payment_link: buildSubscriptionPaymentLink(sub),
+  };
+  const render = (text: string) => text.replace(/{{\s*([a-z_]+)\s*}}/gi, (token, key: string) => values[key.toLowerCase()] ?? token);
+  return { subject: render(template.subject), body: render(template.body) };
 }
 
 const inputCls =
@@ -197,6 +213,7 @@ export const MonthlySubscriptions: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [copiedSql, setCopiedSql] = useState(false);
+  const [invoiceTemplate, setInvoiceTemplate] = useState<InvoiceEmailTemplate>(DEFAULT_INVOICE_TEMPLATE);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -266,6 +283,32 @@ export const MonthlySubscriptions: React.FC = () => {
       supabase.removeChannel(channel);
     };
   }, [fetchSubscriptions]);
+
+  useEffect(() => {
+    let active = true;
+    const loadTemplate = async () => {
+      try {
+        const { data } = await supabase.from('system_settings').select('value').eq('key', INVOICE_TEMPLATE_KEY).maybeSingle();
+        const saved = data?.value ? (typeof data.value === 'string' ? JSON.parse(data.value) : data.value) : null;
+        const local = localStorage.getItem(INVOICE_TEMPLATE_KEY);
+        const parsedLocal = local ? JSON.parse(local) : null;
+        const next = saved?.subject && saved?.body ? saved : parsedLocal?.subject && parsedLocal?.body ? parsedLocal : DEFAULT_INVOICE_TEMPLATE;
+        if (active) {
+          setInvoiceTemplate(next);
+        }
+      } catch {
+        try {
+          const local = localStorage.getItem(INVOICE_TEMPLATE_KEY);
+          const parsed = local ? JSON.parse(local) : null;
+          if (active && parsed?.subject && parsed?.body) {
+            setInvoiceTemplate(parsed);
+          }
+        } catch { /* keep default template */ }
+      }
+    };
+    void loadTemplate();
+    return () => { active = false; };
+  }, []);
 
   const isDueOrOverdue = (s: SmartMenuSubscription) =>
     s.payment_status !== 'paid' && s.due_date <= todayIso;
@@ -433,7 +476,7 @@ export const MonthlySubscriptions: React.FC = () => {
   };
 
   const handleSendInvoiceEmail = async (sub: SmartMenuSubscription) => {
-    const { subject, body } = buildInvoiceEmailContent(sub);
+    const { subject, body } = buildInvoiceEmailContent(sub, invoiceTemplate);
     const href = getEmailHref(sub.email, subject, body);
     if (!href) {
       alert(`Invalid email address para kay ${sub.client_name}: "${sub.email}"`);
@@ -1136,7 +1179,6 @@ export const MonthlySubscriptions: React.FC = () => {
           </div>
         </div>
       )}
-
 
       {/* ─── Add / Edit Client — full next-page slide-in ─────────────────── */}
       {/* ─── Add / Edit Client — full next-page slide-in ─────────────────── */}

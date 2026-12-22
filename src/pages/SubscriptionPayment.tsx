@@ -1,12 +1,10 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Upload, CheckCircle2, Loader2, ImageIcon, X } from 'lucide-react';
-import { LogoMark } from '../components/Logo';
+import { Upload, CheckCircle2, Loader2, ImageIcon, X, Maximize2 } from 'lucide-react';
 import { compressImageFile } from '../lib/storageUtils';
 import { uploadImage } from '../lib/cloudinary';
 import {
   BRANCH_MONTHLY_RATE,
-  PAYMENT_METHODS,
   createSubscriptionPayment,
 } from '../lib/subscriptionPayments';
 
@@ -15,8 +13,8 @@ function toISODate(d: Date): string {
 }
 
 const inputCls =
-  'w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-zinc-900 placeholder-zinc-400 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#E8191A]/20 focus:border-[#E8191A] transition-colors';
-const labelCls = 'block text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5';
+  'w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-zinc-900 placeholder-zinc-400 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#E8191A]/20 focus:border-[#E8191A] transition-colors dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:placeholder-zinc-500';
+const labelCls = 'mb-1.5 block text-[10px] font-black uppercase tracking-widest text-zinc-500 dark:text-zinc-300';
 
 const pesoFmt = (n: number): string =>
   `₱${(Number(n) || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -35,7 +33,7 @@ export const SubscriptionPayment: React.FC = () => {
   const monthlyValue = Number(String(params.get('monthly') || '').replace(/[^\d.]/g, '')) || 0;
   const branchCount = Number(String(params.get('branches') || '').replace(/[^\d]/g, '')) || 0;
   const branchMonthlyValue = branchCount * BRANCH_MONTHLY_RATE;
-  const [paymentMethod, setPaymentMethod] = React.useState(PAYMENT_METHODS[0]);
+  const paymentMethod = 'Bank Transfer';
   const [referenceNumber, setReferenceNumber] = React.useState('');
   const [paymentDate, setPaymentDate] = React.useState(() => toISODate(new Date()));
   const [dueDate] = React.useState(params.get('due') || '');
@@ -46,6 +44,7 @@ export const SubscriptionPayment: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [submitted, setSubmitted] = React.useState(false);
+  const [showQrLarge, setShowQrLarge] = React.useState(false);
 
   const handleFile = (file: File | null) => {
     setError(null);
@@ -55,7 +54,7 @@ export const SubscriptionPayment: React.FC = () => {
       return;
     }
     if (!file.type.startsWith('image/')) {
-      setError('Dapat image (screenshot) ang i-upload.');
+      setError('Please upload an image file.');
       return;
     }
     setProofFile(file);
@@ -69,11 +68,11 @@ export const SubscriptionPayment: React.FC = () => {
     setError(null);
 
     if (!clientName.trim() || !businessName.trim()) {
-      setError('Pakisuyo pong punan ang pangalan at business name.');
+      setError('Please enter your name and business name.');
       return;
     }
     if (!proofFile) {
-      setError('Pakisuyo pong i-upload ang screenshot ng inyong bayad.');
+      setError('Please upload a screenshot of your payment.');
       return;
     }
 
@@ -98,42 +97,35 @@ export const SubscriptionPayment: React.FC = () => {
 
       setSubmitted(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'May nangyaring error. Subukan ulit.');
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-dvh bg-zinc-50 text-zinc-900">
-      <header className="bg-white border-b border-zinc-100">
-        <div className="max-w-2xl mx-auto px-5 py-5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <LogoMark className="h-9 w-auto text-ink" />
-            <div>
-              <p className="text-sm font-black tracking-tight leading-none">WebNegosyo / SmartMenu</p>
-              <p className="text-[11px] text-zinc-500 font-semibold">Subscription Payment</p>
-            </div>
+    <div className="min-h-screen bg-zinc-50 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-white">
+      <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/90 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+          <div className="flex items-center gap-2.5">
+            <img src={`${import.meta.env.BASE_URL}smartmenu-logo.jpg`} alt="SmartMenu" className="h-9 w-auto select-none object-contain" draggable={false} />
+            <p className="border-l border-zinc-200 pl-2.5 text-[9px] font-black uppercase tracking-widest text-[#F5A623] dark:border-zinc-700">Subscription Payment</p>
           </div>
-          <img
-            src={`${import.meta.env.BASE_URL}smartmenu-logo.jpg`}
-            alt="SmartMenu"
-            className="h-14 w-auto object-contain shrink-0"
-          />
+          <p className="hidden text-[11px] font-bold uppercase tracking-widest text-zinc-400 sm:block">WebNegosyo / SmartMenu</p>
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-5 py-8">
+      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
         {submitted ? (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white rounded-2xl border border-zinc-200 p-8 text-center shadow-sm"
+            className="mx-auto max-w-2xl rounded-3xl border border-zinc-200 bg-white p-8 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
           >
             <div className="w-16 h-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-4">
               <CheckCircle2 className="w-9 h-9 text-emerald-500" />
             </div>
-            <h1 className="text-xl font-black tracking-tight">Salamat, natanggap na namin!</h1>
+            <h1 className="text-xl font-black tracking-tight text-zinc-900 dark:text-white">Thank you. We received your payment details.</h1>
             <p className="text-sm text-zinc-500 mt-2 max-w-md mx-auto">
               Your payment details and screenshot were submitted successfully. Our team will verify it
               and send you a confirmation email once approved.
@@ -143,11 +135,11 @@ export const SubscriptionPayment: React.FC = () => {
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white rounded-2xl border border-zinc-200 p-6 sm:p-8 shadow-sm"
+            className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-xl shadow-zinc-200/50 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/30 sm:p-8"
           >
-            <h1 className="text-xl font-black tracking-tight">Settle Your Payment</h1>
+            <h1 className="text-xl font-black tracking-tight text-zinc-900 dark:text-white">Settle Your Payment</h1>
             <p className="text-sm text-zinc-500 mt-1">
-              Punan ang form at i-upload ang screenshot ng inyong bayad para ma-verify agad ng aming team.
+              Complete the form and upload your payment screenshot for verification.
             </p>
 
             {(businessName || dueDate || amountValue > 0) && (
@@ -184,9 +176,15 @@ export const SubscriptionPayment: React.FC = () => {
                       </div>
                     </>
                   )}
+                  {branchCount === 0 && (
+                    <div className="flex items-center justify-between gap-3 text-xs">
+                      <span className="text-zinc-500 font-semibold">Branches included</span>
+                      <span className="font-black tabular-nums text-zinc-900">0</span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between gap-3 text-xs pt-1.5 border-t border-zinc-200">
-                    <span className="text-zinc-500 font-semibold">Total Price Subscription</span>
-                    <span className="font-black tabular-nums text-[#E8191A]">{pesoFmt(amountValue)}/mo</span>
+                    <span className="text-zinc-500 font-semibold">Total Monthly Amount</span>
+                    <span className="font-black tabular-nums text-[#E8191A]">{pesoFmt(amountValue)}</span>
                   </div>
                 </div>
               </div>
@@ -211,16 +209,27 @@ export const SubscriptionPayment: React.FC = () => {
                     {pesoFmt(amountValue)}
                   </div>
                   <p className="text-[10px] text-zinc-400 font-semibold mt-1">
-                    Awtomatikong naka-set base sa inyong total subscription (monthly + branches).
+                    Based on your monthly subscription and branch fees.
                   </p>
                 </div>
                 <div>
                   <label className={labelCls}>Payment Method</label>
-                  <select className={inputCls} value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
-                    {PAYMENT_METHODS.map((m) => (
-                      <option key={m} value={m}>{m}</option>
-                    ))}
-                  </select>
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm font-bold text-zinc-900">
+                    Bank Transfer
+                  </div>
+                  <div className="mt-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-center">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Bank Transfer</p>
+                    <p className="mt-1 text-sm font-black text-zinc-900">Account Name: Angelo Miano David</p>
+                    <img
+                      src={`${import.meta.env.BASE_URL}bank-transfer-qr.jpg`}
+                      alt="Bank transfer QR code for Angelo Miano David"
+                      className="mx-auto mt-3 w-full max-w-xs rounded-xl border border-zinc-200 bg-white object-contain"
+                    />
+                    <button type="button" onClick={() => setShowQrLarge(true)} className="mx-auto mt-3 inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-bold text-zinc-800 transition hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-700">
+                      <Maximize2 className="h-3.5 w-3.5" /> Enlarge QR Code
+                    </button>
+                    <p className="mt-2 text-[11px] text-zinc-500">Scan the QR code to pay, then upload a screenshot of the transaction.</p>
+                  </div>
                 </div>
               </div>
 
@@ -236,7 +245,7 @@ export const SubscriptionPayment: React.FC = () => {
               </div>
 
               <div>
-                <label className={labelCls}>Screenshot ng Bayad *</label>
+                <label className={labelCls}>Payment Screenshot *</label>
                 {proofPreview ? (
                   <div className="relative inline-block">
                     <img src={proofPreview} alt="Payment proof" className="h-40 rounded-xl border border-zinc-200 object-cover" />
@@ -254,8 +263,8 @@ export const SubscriptionPayment: React.FC = () => {
                     <div className="w-11 h-11 rounded-full bg-zinc-50 flex items-center justify-center">
                       <ImageIcon className="w-5 h-5 text-zinc-400" />
                     </div>
-                    <span className="text-xs font-bold text-zinc-500">I-tap para mag-upload ng screenshot</span>
-                    <span className="text-[10px] text-zinc-400">PNG / JPG • max 10 MB</span>
+                    <span className="text-xs font-bold text-zinc-500">Tap to upload your payment screenshot</span>
+                    <span className="text-[10px] text-zinc-400">PNG / JPG · max 10 MB</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -273,7 +282,7 @@ export const SubscriptionPayment: React.FC = () => {
                   className={inputCls}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Karagdagang detalye..."
+                  placeholder="Additional details..."
                 />
               </div>
 
@@ -291,12 +300,12 @@ export const SubscriptionPayment: React.FC = () => {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Isinusumite...
+                    Submitting...
                   </>
                 ) : (
                   <>
                     <Upload className="w-4 h-4" />
-                    Isumite ang Bayad
+                    Submit Payment
                   </>
                 )}
               </button>
@@ -305,9 +314,20 @@ export const SubscriptionPayment: React.FC = () => {
         )}
 
         <p className="text-center text-[11px] text-zinc-400 mt-6">
-          WebNegosyo / SmartMenu — Lucena City, Quezon
+          WebNegosyo / SmartMenu · Lucena City, Quezon
         </p>
       </main>
+      {showQrLarge && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setShowQrLarge(false)}>
+          <div className="relative w-full max-w-xl rounded-3xl bg-white p-4 shadow-2xl dark:bg-zinc-900" onClick={(event) => event.stopPropagation()}>
+            <button type="button" onClick={() => setShowQrLarge(false)} aria-label="Close enlarged QR code" className="absolute right-3 top-3 z-10 rounded-full bg-zinc-900 p-2 text-white shadow-lg hover:bg-zinc-700">
+              <X className="h-5 w-5" />
+            </button>
+            <p className="mb-3 pr-12 text-sm font-black text-zinc-900 dark:text-white">Bank Transfer - Angelo Miano David</p>
+            <img src={`${import.meta.env.BASE_URL}bank-transfer-qr.jpg`} alt="Enlarged bank transfer QR code for Angelo Miano David" className="mx-auto max-h-[80vh] w-full rounded-xl object-contain" />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

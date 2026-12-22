@@ -23,6 +23,7 @@ import {
     CreditCard,
     ExternalLink,
     ChevronDown,
+    Mail,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { clsx, type ClassValue } from 'clsx';
@@ -92,6 +93,7 @@ const navItems = [
     { icon: Award, label: 'Certificate', short: 'Cert' },
     { icon: FileSpreadsheet, label: 'Quotation', short: 'Quote' },
     { icon: CalendarClock, label: 'Monthly', short: 'Monthly' },
+    { icon: Mail, label: 'Email Template', short: 'Email' },
     { icon: CreditCard, label: 'Pay Subscription', short: 'Pay' },
 ];
 
@@ -100,7 +102,7 @@ const primaryItems = navItems.filter((n) => primaryLabels.includes(n.label));
 const navGroups = [
     { label: 'Sales', icon: TrendingUp, items: ['Sales', 'Master List', 'Receipts', 'Daily Audit', 'Monitoring', 'Expenses'] },
     { label: 'Team', icon: Users, items: ['Manage Team', 'Applicants', 'Training Videos'] },
-    { label: 'Business', icon: Briefcase, items: ['Partners', 'Certificate', 'Quotation', 'Monthly', 'Pay Subscription'] },
+    { label: 'Business', icon: Briefcase, items: ['Partners', 'Certificate', 'Quotation', 'Monthly', 'Email Template', 'Pay Subscription'] },
 ];
 const navItemByLabel = Object.fromEntries(navItems.map((item) => [item.label, item]));
 

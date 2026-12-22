@@ -24,6 +24,7 @@ import { PartnersList } from './pages/PartnersList';
 import { CertificateGenerator } from './pages/CertificateGenerator';
 import { QuotationGenerator } from './pages/QuotationGenerator';
 import { MonthlySubscriptions } from './pages/MonthlySubscriptions';
+import { MonthlyEmailTemplate } from './pages/MonthlyEmailTemplate';
 import { SubscriptionPayment } from './pages/SubscriptionPayment';
 import { SubscriptionPayments } from './pages/SubscriptionPayments';
 import { LinksPage } from './pages/LinksPage';
@@ -80,6 +81,8 @@ function AppContent() {
         return <QuotationGenerator />;
       case 'Monthly':
         return <MonthlySubscriptions />;
+      case 'Email Template':
+        return <MonthlyEmailTemplate />;
       case 'Pay Subscription':
         return <SubscriptionPayments />;
       case 'Links':
