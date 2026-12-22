@@ -87,6 +87,7 @@ export const LinksPage: React.FC = () => {
     } catch {
       // Try the next QR image service when one is unavailable.
     }
+    }
     window.alert('Hindi ma-load ang QR code. Pakisuri ang internet connection at subukan ulit.');
   };
 
