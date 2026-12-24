@@ -270,9 +270,30 @@ export const ApplicantsPage: React.FC = () => {
         // Normalize whatever the applicant typed into working links
         const phoneHref = getTelHref(selectedApplicant.phone_number);
         const emailSubject = selectedApplicant.application_code
-            ? `SmartMenu Sales Consultant Application — ${selectedApplicant.application_code}`
-            : 'SmartMenu Sales Consultant Application';
-        const emailHref = getMailtoHref(selectedApplicant.email, emailSubject);
+            ? `Sales Consultant Application Confirmation — ${selectedApplicant.application_code}`
+            : 'Sales Consultant Application Confirmation';
+        const meetingDate = selectedApplicant.meeting_date
+            ? (() => {
+                const [year, month, day] = selectedApplicant.meeting_date!.split('-').map(Number);
+                return new Date(year, month - 1, day).toLocaleDateString('en-PH', {
+                    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+                });
+            })()
+            : 'To be confirmed';
+        const meetingSchedule = selectedApplicant.meeting_time
+            ? `${meetingDate} at ${selectedApplicant.meeting_time}`
+            : meetingDate;
+        const emailBody = `Dear ${selectedApplicant.full_name},
+
+Thank you for applying for the Sales Consultant role. We have received your application.
+
+Your scheduled interview meeting is on ${meetingSchedule}. During this meeting, we will learn more about your experience and assess your qualifications for the role.
+
+Please be ready to join at the scheduled time. We look forward to speaking with you.
+
+Kind regards,
+WebNegosyo Recruitment Team${selectedApplicant.application_code ? `\n\nApplication code: ${selectedApplicant.application_code}` : ''}`;
+        const emailHref = getMailtoHref(selectedApplicant.email, emailSubject, emailBody);
         const facebookUrl = getFacebookUrl(selectedApplicant.fb_link);
 
         return (
