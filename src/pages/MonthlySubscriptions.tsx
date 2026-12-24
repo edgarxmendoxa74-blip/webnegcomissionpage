@@ -91,6 +91,26 @@ Kind regards,
 WebNegosyo / SmartMenu Billing Team`,
 };
 
+const PAYMENT_CONFIRMATION_TEMPLATE: InvoiceEmailTemplate = {
+  subject: 'Payment Received - SmartMenu Subscription for {{business_name}}',
+  body: `Dear {{client_name}},
+
+This is to confirm that we have received and verified your payment for the SmartMenu subscription of {{business_name}}.
+
+PAYMENT CONFIRMATION
+Package: {{package_name}}
+Amount received: {{monthly_total}}
+Payment method: {{payment_method}}
+Reference number: {{reference_number}}
+Date received: {{paid_date}}
+Next due date: {{due_date}}
+
+Your payment is complete for this billing cycle. Thank you for choosing SmartMenu.
+
+Kind regards,
+WebNegosyo / SmartMenu Billing Team`,
+};
+
 const PAYMENT_METHODS = ['GCash', 'Maya', 'BDO', 'BPI', 'Bank Transfer', 'Cash'];
 
 const SETUP_SQL = `CREATE TABLE IF NOT EXISTS public.smartmenu_subscriptions (
@@ -195,6 +215,9 @@ function buildInvoiceEmailContent(sub: SmartMenuSubscription, template: InvoiceE
     monthly_total: peso((Number(sub.monthly_price) || 0) + branchCount * BRANCH_MONTHLY_RATE),
     due_date: formatReadableDate(sub.due_date),
     payment_link: buildSubscriptionPaymentLink(sub),
+    payment_method: sub.payment_method || 'N/A',
+    reference_number: sub.reference_number || 'N/A',
+    paid_date: formatReadableDate(sub.paid_at),
   };
   const render = (text: string) => text.replace(/{{\s*([a-z_]+)\s*}}/gi, (token, key: string) => values[key.toLowerCase()] ?? token);
   return { subject: render(template.subject), body: render(template.body) };
@@ -476,7 +499,11 @@ export const MonthlySubscriptions: React.FC = () => {
   };
 
   const handleSendInvoiceEmail = async (sub: SmartMenuSubscription) => {
-    const { subject, body } = buildInvoiceEmailContent(sub, invoiceTemplate);
+    const isPaid = sub.payment_status === 'paid';
+    const { subject, body } = buildInvoiceEmailContent(
+      sub,
+      isPaid ? PAYMENT_CONFIRMATION_TEMPLATE : invoiceTemplate,
+    );
     const href = getEmailHref(sub.email, subject, body);
     if (!href) {
       alert(`Invalid email address para kay ${sub.client_name}: "${sub.email}"`);
@@ -952,7 +979,7 @@ export const MonthlySubscriptions: React.FC = () => {
 
                 {/* Action Buttons */}
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  {/* Email Invoice Notice */}
+                  {/* Send an invoice while pending, or a payment confirmation once paid. */}
                   <button
                     type="button"
                     disabled={notifyingId === sub.id}
@@ -964,7 +991,7 @@ export const MonthlySubscriptions: React.FC = () => {
                     }`}
                   >
                     <Mail className="w-3.5 h-3.5" />
-                    Send Email Invoice
+                    {isPaid ? 'Send Payment Confirmation' : 'Send Email Invoice'}
                   </button>
 
                   {/* Confirm Payment OR Renew Next Month */}
@@ -1120,7 +1147,7 @@ export const MonthlySubscriptions: React.FC = () => {
                             type="button"
                             disabled={notifyingId === sub.id}
                             onClick={() => handleSendInvoiceEmail(sub)}
-                            title="Send Email Invoice"
+                            title={isPaid ? 'Send Payment Confirmation' : 'Send Email Invoice'}
                             className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider cursor-pointer ${
                               isDue
                                 ? 'bg-red-600 hover:bg-red-700 text-white'
